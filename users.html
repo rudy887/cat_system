@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manajemen Akun Siswa (Users) - CBT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+  </head>
+  <body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
+    <!-- ==================== MODAL LOGIN ADMIN ==================== -->
+    <div
+      id="authGate"
+      class="min-h-screen flex items-center justify-center p-4"
+    >
+      <div
+        class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 p-7"
+      >
+        <div class="text-center mb-6">
+          <div
+            class="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-md"
+          >
+            <i class="fa-solid fa-user-graduate text-2xl"></i>
+          </div>
+          <h1 class="text-xl font-extrabold text-slate-900">
+            Manajemen Peserta Ujian
+          </h1>
+          <p class="text-xs text-slate-500 mt-1">
+            Masuk menggunakan akun Administrator dari tabel
+            <code>admin_guru</code>
+          </p>
+        </div>
+
+        <div id="authNotif" class="hidden"></div>
+
+        <form onsubmit="handleAdminGateLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"
+              >Username Admin</label
+            >
+            <input
+              type="text"
+              id="gateUser"
+              required
+              placeholder="Masukkan username admin"
+              class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"
+              >Password</label
+            >
+            <input
+              type="password"
+              id="gatePass"
+              required
+              placeholder="Masukkan password"
+              class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <button
+            type="submit"
+            id="btnGateLogin"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm shadow transition"
+          >
+            Masuk ke Panel
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== HALAMAN UTAMA CRUD USERS (SISWA) ==================== -->
+    <div id="mainPanel" class="hidden max-w-7xl mx-auto p-4 md:p-6 space-y-6">
+      <!-- Header -->
+      <div
+        class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-wrap justify-between items-center gap-4"
+      >
+        <div class="flex items-center gap-3">
+          <div
+            class="w-11 h-11 bg-indigo-600 text-white rounded-xl flex items-center justify-center shadow"
+          >
+            <i class="fa-solid fa-users text-lg"></i>
+          </div>
+          <div>
+            <h1 class="text-lg font-extrabold text-slate-900">
+              Kelola Data Peserta Ujian (Siswa)
+            </h1>
+            <p class="text-xs text-slate-500">
+              Tabel Supabase:
+              <code class="font-mono text-indigo-600 font-semibold">users</code>
+              • Login sebagai: <strong id="loggedAdminName">-</strong>
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="toggleImportModal()"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition"
+          >
+            <i class="fa-solid fa-file-import mr-1"></i> Impor Massal (Paste
+            Excel/CSV)
+          </button>
+          <button
+            type="button"
+            onclick="loadUsersList()"
+            class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition"
+          >
+            <i class="fa-solid fa-rotate mr-1"></i> Muat Ulang
+          </button>
+          <button
+            type="button"
+            onclick="logoutGate()"
+            class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3.5 py-2 rounded-xl text-xs font-bold transition"
+          >
+            <i class="fa-solid fa-right-from-bracket mr-1"></i> Keluar
+          </button>
+        </div>
+      </div>
+
+      <!-- MODAL IMPOR MASSAL -->
+      <div
+        id="importModal"
+        class="hidden bg-white rounded-2xl border border-emerald-200 shadow-md p-5 space-y-3"
+      >
+        <div class="flex justify-between items-center border-b pb-2.5">
+          <h3 class="font-extrabold text-slate-900 text-sm">
+            <i class="fa-solid fa-table text-emerald-600 mr-1.5"></i> Impor
+            Massal Peserta Ujian (Salin & Tempel dari Excel)
+          </h3>
+          <button
+            type="button"
+            onclick="toggleImportModal()"
+            class="text-slate-400 hover:text-slate-600 text-sm font-bold"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <p class="text-xs text-slate-600">
+          Salin 4 kolom dari Excel/Spreadsheet dengan urutan:
+          <strong>Username (No. Ujian)</strong> | <strong>Nama Siswa</strong> |
+          <strong>Kelas</strong> | <strong>Jenjang (VII / VIII / IX)</strong>,
+          lalu tempel di kotak di bawah ini:
+        </p>
+        <div id="importNotif" class="hidden"></div>
+        <textarea
+          id="importTextarea"
+          rows="5"
+          placeholder="Contoh:&#10;202607001	Ahmad Fauzan	VII-A	VII&#10;202607002	Siti Aminah	VII-B	VII"
+          class="w-full border border-slate-300 rounded-xl p-3 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        ></textarea>
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            onclick="toggleImportModal()"
+            class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold"
+          >
+            Tutup
+          </button>
+          <button
+            type="button"
+            id="btnRunImport"
+            onclick="prosesImporMassal()"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow"
+          >
+            <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan Semua ke
+            Database
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- FORM TAMBAH / EDIT (4 KOLOM) -->
+        <div class="lg:col-span-4">
+          <div
+            class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sticky top-4"
+          >
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+              <h2 id="formTitle" class="font-extrabold text-slate-900 text-sm">
+                <i class="fa-solid fa-user-plus text-indigo-600 mr-1.5"></i>
+                Tambah Siswa Baru
+              </h2>
+              <button
+                type="button"
+                id="btnBatalEdit"
+                onclick="resetForm()"
+                class="hidden text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded-lg font-bold"
+              >
+                Batal
+              </button>
+            </div>
+
+            <div id="formNotif" class="hidden"></div>
+
+            <form
+              id="formUser"
+              onsubmit="submitUser(event)"
+              class="space-y-3.5 text-xs"
+            >
+              <input type="hidden" id="editOriginalUsername" value="" />
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1"
+                  >Nomor Ujian / Username
+                  <span class="text-rose-500">*</span></label
+                >
+                <input
+                  type="text"
+                  id="fUsername"
+                  required
+                  placeholder="Contoh: 202607001"
+                  class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1"
+                  >Nama Lengkap Siswa
+                  <span class="text-rose-500">*</span></label
+                >
+                <input
+                  type="text"
+                  id="fNama"
+                  required
+                  placeholder="Contoh: Ahmad Fauzan"
+                  class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1"
+                    >Kelas <span class="text-rose-500">*</span></label
+                  >
+                  <input
+                    type="text"
+                    id="fKelas"
+                    required
+                    placeholder="Contoh: VII-A"
+                    class="w-full border border-slate-300 rounded-xl px-3 py-2 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1"
+                    >Jenjang <span class="text-rose-500">*</span></label
+                  >
+                  <select
+                    id="fJenjang"
+                    required
+                    class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="VII">VII</option>
+                    <option value="VIII">VIII</option>
+                    <option value="IX">IX</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1"
+                    >Status Login</label
+                  >
+                  <select
+                    id="fStatusLogin"
+                    class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="0">0 - Belum Login</option>
+                    <option value="1">1 - Sedang Login</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1"
+                    >Status Akun / Blokir</label
+                  >
+                  <select
+                    id="fStatusBlokir"
+                    class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="0">0 - Aktif (Normal)</option>
+                    <option value="1">1 - Terblokir (Pelanggaran)</option>
+                    <option value="2">2 - Selesai Asesmen</option>
+                    <option value="3">3 - Dihentikan Paksa</option>
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                id="btnSubmitForm"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs shadow transition mt-2"
+              >
+                <i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Peserta
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- TABEL DAFTAR SISWA (8 KOLOM) -->
+        <div class="lg:col-span-8">
+          <div
+            class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4"
+          >
+            <div
+              class="flex flex-wrap justify-between items-center gap-3 border-b pb-3"
+            >
+              <div class="flex items-center gap-2">
+                <h2 class="font-extrabold text-slate-900 text-sm">
+                  Daftar Peserta Terdaftar
+                </h2>
+                <span
+                  id="totalBadge"
+                  class="bg-indigo-100 text-indigo-700 text-xs font-extrabold px-2.5 py-0.5 rounded-full"
+                  >0</span
+                >
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <select
+                  id="filterJenjang"
+                  onchange="renderTable()"
+                  class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-white"
+                >
+                  <option value="">Semua Jenjang</option>
+                  <option value="VII">Jenjang VII</option>
+                  <option value="VIII">Jenjang VIII</option>
+                  <option value="IX">Jenjang IX</option>
+                </select>
+                <select
+                  id="filterStatus"
+                  onchange="renderTable()"
+                  class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-white"
+                >
+                  <option value="">Semua Status</option>
+                  <option value="0">Aktif (Normal)</option>
+                  <option value="LOGIN">Sedang Login</option>
+                  <option value="1">Terblokir (1)</option>
+                  <option value="2">Selesai (2)</option>
+                  <option value="3">Dihentikan Paksa (3)</option>
+                </select>
+                <input
+                  type="text"
+                  id="searchInput"
+                  oninput="renderTable()"
+                  placeholder="Cari username / nama / kelas..."
+                  class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs w-48 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+            </div>
+
+            <div id="tableNotif" class="hidden"></div>
+
+            <div class="overflow-x-auto max-h-[650px] overflow-y-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="sticky top-0 z-10">
+                  <tr
+                    class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px]"
+                  >
+                    <th class="p-3">Username</th>
+                    <th class="p-3">Nama Siswa</th>
+                    <th class="p-3">Kelas</th>
+                    <th class="p-3">Jenjang</th>
+                    <th class="p-3">Status</th>
+                    <th class="p-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBody">
+                  <tr>
+                    <td colspan="6" class="p-6 text-center text-slate-400">
+                      Memuat data...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const SUPABASE_URL = "https://eflerjqcninpreghkren.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_907ndy6WF-8GbgsXPKnJ8w_ROSAeeEL";
+      const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+      let usersList = [];
+      let pendingDeleteUsername = null;
+      let currentAdminSession = null;
+
+      function normalizeJenjang(val) {
+        if (!val) return "";
+        return val
+          .toString()
+          .trim()
+          .toUpperCase()
+          .replace(/^KELAS\s+/i, "")
+          .trim();
+      }
+
+      function showNotif(elId, msg, type, autoHideMs) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.className =
+          "p-2.5 rounded-xl text-xs font-semibold text-center mb-3";
+        if (type === "success") {
+          el.classList.add(
+            "bg-emerald-50",
+            "border",
+            "border-emerald-200",
+            "text-emerald-700",
+          );
+        } else if (type === "warning") {
+          el.classList.add(
+            "bg-amber-50",
+            "border",
+            "border-amber-200",
+            "text-amber-800",
+          );
+        } else {
+          el.classList.add(
+            "bg-rose-50",
+            "border",
+            "border-rose-200",
+            "text-rose-700",
+          );
+        }
+        el.innerText = msg;
+        el.classList.remove("hidden");
+
+        if (autoHideMs && autoHideMs > 0) {
+          setTimeout(() => el.classList.add("hidden"), autoHideMs);
+        }
+      }
+
+      function hideNotif(elId) {
+        const el = document.getElementById(elId);
+        if (el) el.classList.add("hidden");
+      }
+
+      async function handleAdminGateLogin(e) {
+        e.preventDefault();
+        hideNotif("authNotif");
+        const u = document.getElementById("gateUser").value.trim();
+        const p = document.getElementById("gatePass").value.trim();
+        const btn = document.getElementById("btnGateLogin");
+
+        btn.disabled = true;
+        btn.innerHTML =
+          '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Memverifikasi...';
+
+        try {
+          const { data: rows, error } = await db
+            .from("admin_guru")
+            .select("*")
+            .ilike("username", u)
+            .limit(1);
+
+          btn.disabled = false;
+          btn.innerHTML = "Masuk ke Panel";
+
+          if (error) {
+            showNotif("authNotif", "Error Database: " + error.message, "error");
+            return;
+          }
+          if (!rows || rows.length === 0) {
+            showNotif(
+              "authNotif",
+              "Username tidak ditemukan di tabel admin_guru!",
+              "error",
+            );
+            return;
+          }
+
+          const adm = rows[0];
+          if ((adm.password || "").toString().trim() !== p) {
+            showNotif("authNotif", "Password salah!", "error");
+            return;
+          }
+          if ((adm.role || "").toString().trim().toLowerCase() !== "admin") {
+            showNotif(
+              "authNotif",
+              "Akses ditolak! Halaman ini khusus untuk role Admin.",
+              "error",
+            );
+            return;
+          }
+          if ((adm.izin_masuk || "Y").toString().trim().toUpperCase() !== "Y") {
+            showNotif(
+              "authNotif",
+              "Akun Admin Anda sedang dinonaktifkan.",
+              "error",
+            );
+            return;
+          }
+
+          currentAdminSession = { username: adm.username, nama: adm.nama };
+          sessionStorage.setItem(
+            "cbt_crud_users_admin",
+            JSON.stringify(currentAdminSession),
+          );
+          openMainPanel();
+        } catch (err) {
+          btn.disabled = false;
+          btn.innerHTML = "Masuk ke Panel";
+          showNotif("authNotif", "Kesalahan koneksi: " + err.message, "error");
+        }
+      }
+
+      function openMainPanel() {
+        document.getElementById("authGate").classList.add("hidden");
+        document.getElementById("mainPanel").classList.remove("hidden");
+        document.getElementById("loggedAdminName").innerText =
+          currentAdminSession.nama;
+        loadUsersList();
+      }
+
+      function logoutGate() {
+        sessionStorage.removeItem("cbt_crud_users_admin");
+        currentAdminSession = null;
+        document.getElementById("mainPanel").classList.add("hidden");
+        document.getElementById("authGate").classList.remove("hidden");
+        document.getElementById("gatePass").value = "";
+      }
+
+      async function loadUsersList() {
+        const tbody = document.getElementById("tableBody");
+        tbody.innerHTML =
+          '<tr><td colspan="6" class="p-6 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Memuat data peserta...</td></tr>';
+
+        const { data, error } = await db
+          .from("users")
+          .select("*")
+          .order("jenjang", { ascending: true })
+          .order("kelas", { ascending: true })
+          .order("username", { ascending: true });
+
+        if (error) {
+          tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-rose-600 font-semibold">Gagal memuat data: ${error.message}</td></tr>`;
+          return;
+        }
+
+        usersList = data || [];
+        renderTable();
+      }
+
+      function renderTable() {
+        const tbody = document.getElementById("tableBody");
+        const filterJenjang = document
+          .getElementById("filterJenjang")
+          .value.toUpperCase();
+        const filterStatus = document.getElementById("filterStatus").value;
+        const keyword = document
+          .getElementById("searchInput")
+          .value.toLowerCase()
+          .trim();
+
+        const filtered = usersList.filter((row) => {
+          const rJenjang = normalizeJenjang(row.jenjang);
+          const sb = parseInt(row.status_blokir) || 0;
+          const sl = parseInt(row.status_login) || 0;
+
+          const matchJenjang = !filterJenjang || rJenjang === filterJenjang;
+
+          let matchStatus = true;
+          if (filterStatus === "LOGIN") {
+            matchStatus = sl === 1;
+          } else if (filterStatus !== "") {
+            matchStatus = sb === parseInt(filterStatus);
+          }
+
+          const matchKey =
+            !keyword ||
+            (row.username || "").toLowerCase().includes(keyword) ||
+            (row.nama || "").toLowerCase().includes(keyword) ||
+            (row.kelas || "").toLowerCase().includes(keyword);
+
+          return matchJenjang && matchStatus && matchKey;
+        });
+
+        document.getElementById("totalBadge").innerText = filtered.length;
+
+        if (filtered.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="6" class="p-6 text-center text-slate-400">Tidak ada data siswa yang cocok.</td></tr>';
+          return;
+        }
+
+        let html = "";
+        filtered.forEach((row) => {
+          const sb = parseInt(row.status_blokir) || 0;
+          const sl = parseInt(row.status_login) || 0;
+          const isConfirmingDel = pendingDeleteUsername === row.username;
+
+          let statusBadge =
+            '<span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded">Aktif</span>';
+          if (sb === 2) {
+            statusBadge =
+              '<span class="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded">Selesai</span>';
+          } else if (sb === 3) {
+            statusBadge =
+              '<span class="bg-rose-100 text-rose-800 text-[10px] font-bold px-2 py-0.5 rounded">Dihentikan Paksa</span>';
+          } else if (sb === 1) {
+            statusBadge =
+              '<span class="bg-rose-100 text-rose-600 text-[10px] font-bold px-2 py-0.5 rounded">Terblokir</span>';
+          } else if (sl === 1) {
+            statusBadge =
+              '<span class="bg-amber-100 text-amber-700 text-[10px] font-bold px-2 py-0.5 rounded">Sedang Login</span>';
+          }
+
+          const safeUser = (row.username || "").replace(/'/g, "\\'");
+
+          let delBtns = "";
+          if (isConfirmingDel) {
+            delBtns = `
+            <button type="button" onclick="eksekusiHapus('${safeUser}')"
+              class="bg-rose-700 hover:bg-rose-800 text-white px-2.5 py-1 rounded-lg font-bold">Yakin Hapus?</button>
+            <button type="button" onclick="batalHapus()"
+              class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2 py-1 rounded-lg font-bold">Batal</button>
+          `;
+          } else {
+            delBtns = `
+            <button type="button" onclick="konfirmasiHapus('${safeUser}')" title="Hapus Siswa"
+              class="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 px-2.5 py-1 rounded-lg font-bold">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          `;
+          }
+
+          const resetBtn =
+            sb !== 0 || sl !== 0
+              ? `<button type="button" onclick="resetStatusSiswa('${safeUser}')" title="Reset ke Aktif (0)"
+              class="bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 px-2 py-1 rounded-lg font-bold">
+              <i class="fa-solid fa-unlock"></i>
+            </button>`
+              : "";
+
+          html += `
+          <tr class="border-b border-slate-100 hover:bg-slate-50/70 transition">
+            <td class="p-3 font-mono font-bold text-slate-800">${row.username || "-"}</td>
+            <td class="p-3 font-semibold text-slate-800">${row.nama || "-"}</td>
+            <td class="p-3 text-slate-600">${row.kelas || "-"}</td>
+            <td class="p-3"><span class="bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded">${normalizeJenjang(row.jenjang) || "-"}</span></td>
+            <td class="p-3">${statusBadge}</td>
+            <td class="p-3 text-right whitespace-nowrap space-x-1">
+              ${resetBtn}
+              <button type="button" onclick="editItem('${safeUser}')"
+                class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1 rounded-lg font-bold">
+                <i class="fa-solid fa-pen-to-square"></i> Edit
+              </button>
+              ${delBtns}
+            </td>
+          </tr>
+        `;
+        });
+
+        tbody.innerHTML = html;
+      }
+
+      async function submitUser(e) {
+        e.preventDefault();
+        hideNotif("formNotif");
+
+        const originalUser = document
+          .getElementById("editOriginalUsername")
+          .value.trim();
+        const username = document.getElementById("fUsername").value.trim();
+        const nama = document.getElementById("fNama").value.trim();
+        const kelas = document
+          .getElementById("fKelas")
+          .value.trim()
+          .toUpperCase();
+        const jenjang = normalizeJenjang(
+          document.getElementById("fJenjang").value,
+        );
+        const statusLogin =
+          parseInt(document.getElementById("fStatusLogin").value) || 0;
+        const statusBlokir =
+          parseInt(document.getElementById("fStatusBlokir").value) || 0;
+
+        if (!username || !nama || !kelas || !jenjang) {
+          showNotif(
+            "formNotif",
+            "Username, Nama, Kelas, dan Jenjang wajib diisi!",
+            "error",
+            4000,
+          );
+          return;
+        }
+
+        const btn = document.getElementById("btnSubmitForm");
+        btn.disabled = true;
+        btn.innerHTML =
+          '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menyimpan...';
+
+        const payload = {
+          username: username,
+          nama: nama,
+          kelas: kelas,
+          jenjang: jenjang,
+          status_login: statusLogin,
+          status_blokir: statusBlokir,
+        };
+
+        try {
+          if (originalUser) {
+            const { error } = await db
+              .from("users")
+              .update(payload)
+              .eq("username", originalUser);
+
+            btn.disabled = false;
+            if (error) {
+              btn.innerHTML =
+                '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Perubahan';
+              showNotif(
+                "formNotif",
+                "Gagal mengubah data: " + error.message,
+                "error",
+                5000,
+              );
+              return;
+            }
+
+            resetForm();
+            showNotif(
+              "formNotif",
+              "Data peserta berhasil diperbarui!",
+              "success",
+              3500,
+            );
+            loadUsersList();
+          } else {
+            const { data: existRows } = await db
+              .from("users")
+              .select("username")
+              .ilike("username", username)
+              .limit(1);
+
+            if (existRows && existRows.length > 0) {
+              btn.disabled = false;
+              btn.innerHTML =
+                '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Peserta';
+              showNotif(
+                "formNotif",
+                `Username "${username}" sudah terdaftar!`,
+                "error",
+                4500,
+              );
+              return;
+            }
+
+            const { error } = await db.from("users").insert(payload);
+
+            btn.disabled = false;
+            if (error) {
+              btn.innerHTML =
+                '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Peserta';
+              showNotif(
+                "formNotif",
+                "Gagal menambah peserta: " + error.message,
+                "error",
+                5000,
+              );
+              return;
+            }
+
+            resetForm();
+            showNotif(
+              "formNotif",
+              "Peserta baru berhasil ditambahkan!",
+              "success",
+              3500,
+            );
+            loadUsersList();
+          }
+        } catch (err) {
+          btn.disabled = false;
+          btn.innerHTML = originalUser
+            ? '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Perubahan'
+            : '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Peserta';
+          showNotif(
+            "formNotif",
+            "Terjadi kesalahan: " + err.message,
+            "error",
+            5000,
+          );
+        }
+      }
+
+      function editItem(username) {
+        hideNotif("formNotif");
+        const item = usersList.find((x) => x.username === username);
+        if (!item) return;
+
+        document.getElementById("editOriginalUsername").value = item.username;
+        document.getElementById("fUsername").value = item.username;
+        document.getElementById("fNama").value = item.nama || "";
+        document.getElementById("fKelas").value = item.kelas || "";
+        document.getElementById("fJenjang").value =
+          normalizeJenjang(item.jenjang) || "VII";
+        document.getElementById("fStatusLogin").value =
+          parseInt(item.status_login) || 0;
+        document.getElementById("fStatusBlokir").value =
+          parseInt(item.status_blokir) || 0;
+
+        document.getElementById("formTitle").innerHTML =
+          `<i class="fa-solid fa-user-pen text-amber-600 mr-1.5"></i> Edit Peserta (${item.username})`;
+        const btn = document.getElementById("btnSubmitForm");
+        btn.innerHTML =
+          '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Perubahan';
+        btn.classList.remove("bg-indigo-600", "hover:bg-indigo-700");
+        btn.classList.add("bg-amber-600", "hover:bg-amber-700");
+        document.getElementById("btnBatalEdit").classList.remove("hidden");
+
+        document
+          .getElementById("formUser")
+          .scrollIntoView({ behavior: "smooth" });
+      }
+
+      function resetForm() {
+        document.getElementById("formUser").reset();
+        document.getElementById("editOriginalUsername").value = "";
+        document.getElementById("fJenjang").value = "VII";
+        document.getElementById("fStatusLogin").value = "0";
+        document.getElementById("fStatusBlokir").value = "0";
+
+        document.getElementById("formTitle").innerHTML =
+          '<i class="fa-solid fa-user-plus text-indigo-600 mr-1.5"></i> Tambah Siswa Baru';
+        const btn = document.getElementById("btnSubmitForm");
+        btn.innerHTML =
+          '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Peserta';
+        btn.classList.remove("bg-amber-600", "hover:bg-amber-700");
+        btn.classList.add("bg-indigo-600", "hover:bg-indigo-700");
+        document.getElementById("btnBatalEdit").classList.add("hidden");
+      }
+
+      async function resetStatusSiswa(username) {
+        const { error } = await db
+          .from("users")
+          .update({ status_login: 0, status_blokir: 0 })
+          .eq("username", username);
+
+        if (error) {
+          showNotif(
+            "tableNotif",
+            "Gagal mereset status: " + error.message,
+            "error",
+            4000,
+          );
+        } else {
+          showNotif(
+            "tableNotif",
+            `Status akun "${username}" berhasil direset ke Aktif (0).`,
+            "success",
+            3000,
+          );
+          loadUsersList();
+        }
+      }
+
+      function konfirmasiHapus(username) {
+        pendingDeleteUsername = username;
+        renderTable();
+      }
+
+      function batalHapus() {
+        pendingDeleteUsername = null;
+        renderTable();
+      }
+
+      async function eksekusiHapus(username) {
+        pendingDeleteUsername = null;
+        const { error } = await db
+          .from("users")
+          .delete()
+          .eq("username", username);
+
+        if (error) {
+          showNotif(
+            "tableNotif",
+            "Gagal menghapus peserta: " + error.message,
+            "error",
+            4000,
+          );
+        } else {
+          if (
+            document.getElementById("editOriginalUsername").value === username
+          ) {
+            resetForm();
+          }
+          showNotif(
+            "tableNotif",
+            `Peserta "${username}" berhasil dihapus.`,
+            "success",
+            3000,
+          );
+          loadUsersList();
+        }
+      }
+
+      function toggleImportModal() {
+        hideNotif("importNotif");
+        document.getElementById("importModal").classList.toggle("hidden");
+      }
+
+      async function prosesImporMassal() {
+        hideNotif("importNotif");
+        const rawText = document.getElementById("importTextarea").value.trim();
+        if (!rawText) {
+          showNotif(
+            "importNotif",
+            "Tempel data dari Excel terlebih dahulu!",
+            "error",
+          );
+          return;
+        }
+
+        const lines = rawText.split(/\r?\n/).filter((l) => l.trim() !== "");
+        const records = [];
+        const seenUsernames = new Set();
+
+        for (let i = 0; i < lines.length; i++) {
+          const sep = lines[i].includes("\t")
+            ? "\t"
+            : lines[i].includes(";")
+              ? ";"
+              : ",";
+          const cols = lines[i].split(sep).map((c) => c.trim());
+
+          if (cols.length < 4) continue;
+          const uname = cols[0];
+          const nama = cols[1];
+          const kelas = cols[2].toUpperCase();
+          const jenjang = normalizeJenjang(cols[3]);
+
+          if (
+            uname.toLowerCase() === "username" ||
+            nama.toLowerCase() === "nama"
+          )
+            continue;
+          if (!uname || !nama || !jenjang) continue;
+          if (seenUsernames.has(uname.toLowerCase())) continue;
+
+          seenUsernames.add(uname.toLowerCase());
+          records.push({
+            username: uname,
+            nama: nama,
+            kelas: kelas,
+            jenjang: jenjang,
+            status_login: 0,
+            status_blokir: 0,
+          });
+        }
+
+        if (records.length === 0) {
+          showNotif(
+            "importNotif",
+            "Format tidak terbaca. Pastikan ada 4 kolom: Username, Nama, Kelas, Jenjang.",
+            "error",
+          );
+          return;
+        }
+
+        const btn = document.getElementById("btnRunImport");
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Mengimpor ${records.length} siswa...`;
+
+        try {
+          const { error } = await db
+            .from("users")
+            .upsert(records, { onConflict: "username" });
+
+          btn.disabled = false;
+          btn.innerHTML =
+            '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan Semua ke Database';
+
+          if (error) {
+            showNotif(
+              "importNotif",
+              "Gagal mengimpor data: " + error.message,
+              "error",
+            );
+            return;
+          }
+
+          document.getElementById("importTextarea").value = "";
+          showNotif(
+            "importNotif",
+            `Berhasil menyimpan/memperbarui ${records.length} peserta ujian!`,
+            "success",
+            4000,
+          );
+          loadUsersList();
+        } catch (err) {
+          btn.disabled = false;
+          btn.innerHTML =
+            '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan Semua ke Database';
+          showNotif(
+            "importNotif",
+            "Kesalahan koneksi: " + err.message,
+            "error",
+          );
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        try {
+          const saved = sessionStorage.getItem("cbt_crud_users_admin");
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && parsed.username) {
+              currentAdminSession = parsed;
+              openMainPanel();
+              return;
+            }
+          }
+        } catch (e) {}
+      });
+    </script>
+  </body>
+</html>
+```[cite: 5]
