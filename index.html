@@ -3540,22 +3540,30 @@
           return s.idSoal === id;
         });
         var skorButir = hitungSkorButirLokal(soalObj, val);
+        var kodeUjian =
+          currentExamConfig.kode || currentExamConfig.kodeUjian || "";
 
-        await db.from("jawaban").upsert({
-          id:
-            currentUserData.username +
-            "_" +
-            currentExamConfig.kodeUjian +
-            "_" +
-            id,
-          username: currentUserData.username,
-          kode_ujian: currentExamConfig.kodeUjian,
-          id_soal: id,
-          jawaban: val,
-          ragu: raguFlag ? "Y" : "N",
-          skor: skorButir,
-          updated_at: new Date().toISOString(),
-        });
+        var { error } = await db.from("jawaban").upsert(
+          {
+            id: currentUserData.username + "_" + kodeUjian + "_" + id,
+            username: currentUserData.username,
+            kode_ujian: kodeUjian,
+            id_soal: id,
+            jawaban: val,
+            ragu: raguFlag ? "Y" : "N",
+            skor: skorButir,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "id" },
+        );
+
+        if (error) {
+          console.error(
+            "Gagal simpan jawaban ke Supabase:",
+            error.message,
+            error.details,
+          );
+        }
       }
 
       function simpanMultiJawaban(id) {
@@ -3589,24 +3597,31 @@
         var soalObj = listSoal[currentIndex];
         var jwbNow = jawabanSiswa[id].jawaban;
         var skorButir = hitungSkorButirLokal(soalObj, jwbNow);
+        var kodeUjian =
+          currentExamConfig.kode || currentExamConfig.kodeUjian || "";
 
-        await db.from("jawaban").upsert({
-          id:
-            currentUserData.username +
-            "_" +
-            currentExamConfig.kodeUjian +
-            "_" +
-            id,
-          username: currentUserData.username,
-          kode_ujian: currentExamConfig.kodeUjian,
-          id_soal: id,
-          jawaban: jwbNow,
-          ragu: el.checked ? "Y" : "N",
-          skor: skorButir,
-          updated_at: new Date().toISOString(),
-        });
+        var { error } = await db.from("jawaban").upsert(
+          {
+            id: currentUserData.username + "_" + kodeUjian + "_" + id,
+            username: currentUserData.username,
+            kode_ujian: kodeUjian,
+            id_soal: id,
+            jawaban: jwbNow,
+            ragu: el.checked ? "Y" : "N",
+            skor: skorButir,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "id" },
+        );
+
+        if (error) {
+          console.error(
+            "Gagal update status ragu ke Supabase:",
+            error.message,
+            error.details,
+          );
+        }
       }
-
       function nextQuestion() {
         if (currentIndex < listSoal.length - 1)
           renderQuestion(currentIndex + 1);
