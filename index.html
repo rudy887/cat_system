@@ -3377,7 +3377,7 @@
               optObj.key +
               '" ' +
               chk +
-              ' onchange="simpanJawaban(' +
+              " onchange=\"simpanJawaban('" +
               soal.idSoal +
               "', '" +
               optObj.key +
@@ -3399,7 +3399,7 @@
               optObj.key +
               '" ' +
               chk +
-              ' onchange="simpanMultiJawaban(' +
+              " onchange=\"simpanMultiJawaban('" +
               soal.idSoal +
               '\')" class="mt-1 mr-3">' +
               '<span class="font-bold mr-2">' +
@@ -3417,7 +3417,7 @@
               tf +
               '" ' +
               chk +
-              ' onchange="simpanJawaban(' +
+              " onchange=\"simpanJawaban('" +
               soal.idSoal +
               "', '" +
               tf +
@@ -3461,7 +3461,7 @@
               sanitizeRichHtml(left) +
               '</span><select data-left="' +
               left +
-              " onchange=\"simpanMatch('" +
+              '" onchange="simpanMatch(\'' +
               soal.idSoal +
               '\')" class="match-select border rounded-lg p-2 bg-white text-sm">' +
               opts +
@@ -4509,7 +4509,7 @@
             '<label class="font-bold text-slate-600 block mb-1">Rotasi Token Masuk</label>' +
             '<select id="cfg-interval-' +
             r +
-            '" onchange="' +
+            '" onchange="onRowIntervalChange(' +
             r +
             ')" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold bg-white">' +
             intervalOptions +
