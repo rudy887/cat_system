@@ -6,6 +6,7 @@
     <title>Manajemen Akun Siswa (Users) - CBT</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
@@ -102,8 +103,14 @@
             onclick="toggleImportModal()"
             class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition"
           >
-            <i class="fa-solid fa-file-import mr-1"></i> Impor Massal (Paste
-            Excel/CSV)
+            <i class="fa-solid fa-file-import mr-1"></i> Impor Excel (.xlsx)
+          </button>
+          <button
+            type="button"
+            onclick="exportUsersXlsx()"
+            class="bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition"
+          >
+            <i class="fa-solid fa-file-export mr-1"></i> Export Excel (.xlsx)
           </button>
           <button
             type="button"
@@ -122,54 +129,115 @@
         </div>
       </div>
 
-      <!-- MODAL IMPOR MASSAL -->
+      <!-- MODAL IMPOR EXCEL (.XLSX) -->
       <div
         id="importModal"
-        class="hidden bg-white rounded-2xl border border-emerald-200 shadow-md p-5 space-y-3"
+        class="hidden bg-white rounded-2xl border border-emerald-200 shadow-md p-5 space-y-4"
       >
-        <div class="flex justify-between items-center border-b pb-2.5">
+        <div
+          class="flex flex-wrap justify-between items-center gap-2 border-b pb-3"
+        >
           <h3 class="font-extrabold text-slate-900 text-sm">
-            <i class="fa-solid fa-table text-emerald-600 mr-1.5"></i> Impor
-            Massal Peserta Ujian (Salin & Tempel dari Excel)
+            <i class="fa-solid fa-file-excel text-emerald-600 mr-1.5"></i> Impor
+            Data Peserta Ujian dari File Excel (.xlsx)
           </h3>
-          <button
-            type="button"
-            onclick="toggleImportModal()"
-            class="text-slate-400 hover:text-slate-600 text-sm font-bold"
-          >
-            <i class="fa-solid fa-xmark"></i>
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="downloadTemplateXlsx()"
+              class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-xl text-xs font-bold transition"
+            >
+              <i class="fa-solid fa-download mr-1"></i> Download Template
+              (.xlsx)
+            </button>
+            <button
+              type="button"
+              onclick="toggleImportModal()"
+              class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2"
+            >
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
         </div>
-        <p class="text-xs text-slate-600">
-          Salin 4 kolom dari Excel/Spreadsheet dengan urutan:
-          <strong>Username (No. Ujian)</strong> | <strong>Nama Siswa</strong> |
-          <strong>Kelas</strong> | <strong>Jenjang (VII / VIII / IX)</strong>,
-          lalu tempel di kotak di bawah ini:
-        </p>
+
         <div id="importNotif" class="hidden"></div>
-        <textarea
-          id="importTextarea"
-          rows="5"
-          placeholder="Contoh:&#10;202607001	Ahmad Fauzan	VII-A	VII&#10;202607002	Siti Aminah	VII-B	VII"
-          class="w-full border border-slate-300 rounded-xl p-3 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
-        ></textarea>
-        <div class="flex justify-end gap-2">
-          <button
-            type="button"
-            onclick="toggleImportModal()"
-            class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold"
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div class="md:col-span-7">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5"
+              >Pilih File Excel (.xlsx / .xls)</label
+            >
+            <input
+              type="file"
+              id="xlsxFileInput"
+              accept=".xlsx,.xls"
+              onchange="handleXlsxFileSelect(event)"
+              class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 border border-slate-300 rounded-xl p-1.5 bg-slate-50 cursor-pointer"
+            />
+            <p class="text-[11px] text-slate-500 mt-1.5">
+              Kolom wajib pada baris pertama: <strong>username</strong>,
+              <strong>nama</strong>, <strong>kelas</strong>,
+              <strong>jenjang</strong> (VII / VIII / IX).
+            </p>
+          </div>
+
+          <div class="md:col-span-5 flex flex-col justify-end gap-2">
+            <div
+              id="previewSummary"
+              class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700"
+            >
+              Siap mengimpor
+              <strong id="previewCount" class="text-emerald-700">0</strong>
+              baris data siswa valid.
+            </div>
+            <div class="flex justify-end gap-2">
+              <button
+                type="button"
+                onclick="toggleImportModal()"
+                class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold"
+              >
+                Tutup
+              </button>
+              <button
+                type="button"
+                id="btnRunImport"
+                onclick="prosesImporXlsx()"
+                disabled
+                class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition"
+              >
+                <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan ke
+                Database
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PREVIEW TABEL HASIL BACA EXCEL -->
+        <div
+          id="previewTableWrap"
+          class="hidden border border-slate-200 rounded-xl overflow-hidden"
+        >
+          <div
+            class="bg-slate-50 px-3 py-2 border-b border-slate-200 text-[11px] font-bold text-slate-600 flex justify-between"
           >
-            Tutup
-          </button>
-          <button
-            type="button"
-            id="btnRunImport"
-            onclick="prosesImporMassal()"
-            class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow"
-          >
-            <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan Semua ke
-            Database
-          </button>
+            <span>Pratinjau Data Excel (Maksimal 10 baris pertama)</span>
+            <span id="previewSkippedInfo" class="text-amber-700"></span>
+          </div>
+          <div class="overflow-x-auto max-h-48">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr
+                  class="bg-white border-b border-slate-200 text-[11px] text-slate-500 uppercase"
+                >
+                  <th class="p-2">Username</th>
+                  <th class="p-2">Nama Siswa</th>
+                  <th class="p-2">Kelas</th>
+                  <th class="p-2">Jenjang</th>
+                </tr>
+              </thead>
+              <tbody id="previewTableBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -392,6 +460,17 @@
       let usersList = [];
       let pendingDeleteUsername = null;
       let currentAdminSession = null;
+      let parsedExcelRecords = [];
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return "";
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
 
       function normalizeJenjang(val) {
         if (!val) return "";
@@ -443,6 +522,9 @@
         if (el) el.classList.add("hidden");
       }
 
+      // ==========================================
+      // LOGIN ADMIN DARI TABEL ADMIN_GURU
+      // ==========================================
       async function handleAdminGateLogin(e) {
         e.preventDefault();
         hideNotif("authNotif");
@@ -528,29 +610,46 @@
         document.getElementById("gatePass").value = "";
       }
 
+      // ==========================================
+      // CRUD USERS (READ, CREATE, UPDATE, DELETE)
+      // ==========================================
       async function loadUsersList() {
         const tbody = document.getElementById("tableBody");
         tbody.innerHTML =
           '<tr><td colspan="6" class="p-6 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Memuat data peserta...</td></tr>';
 
-        const { data, error } = await db
-          .from("users")
-          .select("*")
-          .order("jenjang", { ascending: true })
-          .order("kelas", { ascending: true })
-          .order("username", { ascending: true });
+        let allRows = [];
+        let from = 0;
+        const step = 1000;
 
-        if (error) {
-          tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-rose-600 font-semibold">Gagal memuat data: ${error.message}</td></tr>`;
-          return;
+        while (true) {
+          const { data, error } = await db
+            .from("users")
+            .select("*")
+            .order("jenjang", { ascending: true })
+            .order("kelas", { ascending: true })
+            .order("username", { ascending: true })
+            .range(from, from + step - 1);
+
+          if (error) {
+            tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-rose-600 font-semibold">Gagal memuat data: ${escapeHtml(error.message)}</td></tr>`;
+            return;
+          }
+
+          if (data && data.length > 0) {
+            allRows = allRows.concat(data);
+          }
+          if (!data || data.length < step) {
+            break;
+          }
+          from += step;
         }
 
-        usersList = data || [];
+        usersList = allRows;
         renderTable();
       }
 
-      function renderTable() {
-        const tbody = document.getElementById("tableBody");
+      function getFilteredUsers() {
         const filterJenjang = document
           .getElementById("filterJenjang")
           .value.toUpperCase();
@@ -560,7 +659,7 @@
           .value.toLowerCase()
           .trim();
 
-        const filtered = usersList.filter((row) => {
+        return usersList.filter((row) => {
           const rJenjang = normalizeJenjang(row.jenjang);
           const sb = parseInt(row.status_blokir) || 0;
           const sl = parseInt(row.status_login) || 0;
@@ -582,6 +681,11 @@
 
           return matchJenjang && matchStatus && matchKey;
         });
+      }
+
+      function renderTable() {
+        const tbody = document.getElementById("tableBody");
+        const filtered = getFilteredUsers();
 
         document.getElementById("totalBadge").innerText = filtered.length;
 
@@ -613,19 +717,19 @@
               '<span class="bg-amber-100 text-amber-700 text-[10px] font-bold px-2 py-0.5 rounded">Sedang Login</span>';
           }
 
-          const safeUser = (row.username || "").replace(/'/g, "\\'");
+          const encUser = encodeURIComponent(row.username || "");
 
           let delBtns = "";
           if (isConfirmingDel) {
             delBtns = `
-            <button type="button" onclick="eksekusiHapus('${safeUser}')"
+            <button type="button" onclick="eksekusiHapus(decodeURIComponent('${encUser}'))"
               class="bg-rose-700 hover:bg-rose-800 text-white px-2.5 py-1 rounded-lg font-bold">Yakin Hapus?</button>
             <button type="button" onclick="batalHapus()"
               class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2 py-1 rounded-lg font-bold">Batal</button>
           `;
           } else {
             delBtns = `
-            <button type="button" onclick="konfirmasiHapus('${safeUser}')" title="Hapus Siswa"
+            <button type="button" onclick="konfirmasiHapus(decodeURIComponent('${encUser}'))" title="Hapus Siswa"
               class="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 px-2.5 py-1 rounded-lg font-bold">
               <i class="fa-solid fa-trash"></i>
             </button>
@@ -634,7 +738,7 @@
 
           const resetBtn =
             sb !== 0 || sl !== 0
-              ? `<button type="button" onclick="resetStatusSiswa('${safeUser}')" title="Reset ke Aktif (0)"
+              ? `<button type="button" onclick="resetStatusSiswa(decodeURIComponent('${encUser}'))" title="Reset ke Aktif (0)"
               class="bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 px-2 py-1 rounded-lg font-bold">
               <i class="fa-solid fa-unlock"></i>
             </button>`
@@ -642,14 +746,14 @@
 
           html += `
           <tr class="border-b border-slate-100 hover:bg-slate-50/70 transition">
-            <td class="p-3 font-mono font-bold text-slate-800">${row.username || "-"}</td>
-            <td class="p-3 font-semibold text-slate-800">${row.nama || "-"}</td>
-            <td class="p-3 text-slate-600">${row.kelas || "-"}</td>
-            <td class="p-3"><span class="bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded">${normalizeJenjang(row.jenjang) || "-"}</span></td>
+            <td class="p-3 font-mono font-bold text-slate-800">${escapeHtml(row.username || "-")}</td>
+            <td class="p-3 font-semibold text-slate-800">${escapeHtml(row.nama || "-")}</td>
+            <td class="p-3 text-slate-600">${escapeHtml(row.kelas || "-")}</td>
+            <td class="p-3"><span class="bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded">${escapeHtml(normalizeJenjang(row.jenjang) || "-")}</span></td>
             <td class="p-3">${statusBadge}</td>
             <td class="p-3 text-right whitespace-nowrap space-x-1">
               ${resetBtn}
-              <button type="button" onclick="editItem('${safeUser}')"
+              <button type="button" onclick="editItem(decodeURIComponent('${encUser}'))"
                 class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1 rounded-lg font-bold">
                 <i class="fa-solid fa-pen-to-square"></i> Edit
               </button>
@@ -709,6 +813,27 @@
 
         try {
           if (originalUser) {
+            if (originalUser.toLowerCase() !== username.toLowerCase()) {
+              const { data: dupRows } = await db
+                .from("users")
+                .select("username")
+                .ilike("username", username)
+                .limit(1);
+
+              if (dupRows && dupRows.length > 0) {
+                btn.disabled = false;
+                btn.innerHTML =
+                  '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Perubahan';
+                showNotif(
+                  "formNotif",
+                  `Username "${username}" sudah digunakan peserta lain!`,
+                  "error",
+                  4500,
+                );
+                return;
+              }
+            }
+
             const { error } = await db
               .from("users")
               .update(payload)
@@ -810,7 +935,7 @@
           parseInt(item.status_blokir) || 0;
 
         document.getElementById("formTitle").innerHTML =
-          `<i class="fa-solid fa-user-pen text-amber-600 mr-1.5"></i> Edit Peserta (${item.username})`;
+          `<i class="fa-solid fa-user-pen text-amber-600 mr-1.5"></i> Edit Peserta (${escapeHtml(item.username)})`;
         const btn = document.getElementById("btnSubmitForm");
         btn.innerHTML =
           '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Perubahan';
@@ -904,64 +1029,244 @@
         }
       }
 
+      // ==========================================
+      // EXPORT KE FILE EXCEL (.XLSX)
+      // ==========================================
+      function exportUsersXlsx() {
+        hideNotif("tableNotif");
+        const dataToExport = getFilteredUsers();
+
+        if (!dataToExport || dataToExport.length === 0) {
+          showNotif(
+            "tableNotif",
+            "Tidak ada data peserta untuk di-export.",
+            "error",
+            3500,
+          );
+          return;
+        }
+
+        const rows = dataToExport.map((u) => {
+          const sb = parseInt(u.status_blokir) || 0;
+          const sl = parseInt(u.status_login) || 0;
+          let ketStatus = "Aktif";
+          if (sb === 2) ketStatus = "Selesai";
+          else if (sb === 3) ketStatus = "Dihentikan Paksa";
+          else if (sb === 1) ketStatus = "Terblokir";
+          else if (sl === 1) ketStatus = "Sedang Login";
+
+          return {
+            username: u.username || "",
+            nama: u.nama || "",
+            kelas: u.kelas || "",
+            jenjang: normalizeJenjang(u.jenjang) || "",
+            status_login: sl,
+            status_blokir: sb,
+            keterangan_status: ketStatus,
+          };
+        });
+
+        const ws = XLSX.utils.json_to_sheet(rows);
+        ws["!cols"] = [
+          { wch: 18 },
+          { wch: 32 },
+          { wch: 12 },
+          { wch: 10 },
+          { wch: 14 },
+          { wch: 14 },
+          { wch: 20 },
+        ];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Data_Peserta_CBT");
+
+        const filterJenjang = document.getElementById("filterJenjang").value;
+        const suffix = filterJenjang ? `_Jenjang_${filterJenjang}` : "_Semua";
+        const today = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(wb, `Data_Users_CBT${suffix}_${today}.xlsx`);
+
+        showNotif(
+          "tableNotif",
+          `Berhasil meng-export ${rows.length} data peserta ke Excel (.xlsx).`,
+          "success",
+          3500,
+        );
+      }
+
+      // ==========================================
+      // DOWNLOAD TEMPLATE & IMPOR FILE EXCEL (.XLSX)
+      // ==========================================
       function toggleImportModal() {
         hideNotif("importNotif");
         document.getElementById("importModal").classList.toggle("hidden");
       }
 
-      async function prosesImporMassal() {
+      function downloadTemplateXlsx() {
+        const templateRows = [
+          {
+            username: "202607001",
+            nama: "Ahmad Fauzan",
+            kelas: "VII-A",
+            jenjang: "VII",
+          },
+          {
+            username: "202608001",
+            nama: "Siti Aminah",
+            kelas: "VIII-B",
+            jenjang: "VIII",
+          },
+          {
+            username: "202609001",
+            nama: "Budi Santoso",
+            kelas: "IX-C",
+            jenjang: "IX",
+          },
+        ];
+
+        const ws = XLSX.utils.json_to_sheet(templateRows);
+        ws["!cols"] = [{ wch: 18 }, { wch: 30 }, { wch: 12 }, { wch: 12 }];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Template_Peserta");
+        XLSX.writeFile(wb, "Template_Import_Users_CBT.xlsx");
+      }
+
+      function handleXlsxFileSelect(event) {
         hideNotif("importNotif");
-        const rawText = document.getElementById("importTextarea").value.trim();
-        if (!rawText) {
+        parsedExcelRecords = [];
+        const btnRun = document.getElementById("btnRunImport");
+        const summaryBox = document.getElementById("previewSummary");
+        const tableWrap = document.getElementById("previewTableWrap");
+        const tbody = document.getElementById("previewTableBody");
+        const skippedInfo = document.getElementById("previewSkippedInfo");
+
+        btnRun.disabled = true;
+        summaryBox.classList.add("hidden");
+        tableWrap.classList.add("hidden");
+
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: "array" });
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            const rows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+            if (!rows || rows.length === 0) {
+              showNotif(
+                "importNotif",
+                "File Excel kosong atau tidak memiliki baris data.",
+                "error",
+              );
+              return;
+            }
+
+            const seenUsernames = new Set();
+            let skippedCount = 0;
+
+            rows.forEach((r) => {
+              const normRow = {};
+              Object.keys(r).forEach((k) => {
+                normRow[k.toString().trim().toLowerCase()] = r[k];
+              });
+
+              const uname = (
+                normRow["username"] ||
+                normRow["no_ujian"] ||
+                normRow["nomor ujian"] ||
+                ""
+              )
+                .toString()
+                .trim();
+              const nama = (
+                normRow["nama"] ||
+                normRow["nama siswa"] ||
+                normRow["nama_siswa"] ||
+                ""
+              )
+                .toString()
+                .trim();
+              const kelas = (normRow["kelas"] || "")
+                .toString()
+                .trim()
+                .toUpperCase();
+              const jenjang = normalizeJenjang(
+                normRow["jenjang"] || normRow["tingkat"] || "",
+              );
+
+              if (!uname || !nama || !kelas || !jenjang) {
+                skippedCount++;
+                return;
+              }
+              if (seenUsernames.has(uname.toLowerCase())) {
+                skippedCount++;
+                return;
+              }
+
+              seenUsernames.add(uname.toLowerCase());
+              parsedExcelRecords.push({
+                username: uname,
+                nama: nama,
+                kelas: kelas,
+                jenjang: jenjang,
+                status_login: 0,
+                status_blokir: 0,
+              });
+            });
+
+            if (parsedExcelRecords.length === 0) {
+              showNotif(
+                "importNotif",
+                "Tidak ada baris valid. Pastikan header kolom pertama bernama: username, nama, kelas, jenjang.",
+                "error",
+              );
+              return;
+            }
+
+            document.getElementById("previewCount").innerText =
+              parsedExcelRecords.length;
+            summaryBox.classList.remove("hidden");
+            btnRun.disabled = false;
+
+            skippedInfo.innerText =
+              skippedCount > 0
+                ? `(${skippedCount} baris kosong/duplikat dilewati)`
+                : "";
+
+            let previewHtml = "";
+            parsedExcelRecords.slice(0, 10).forEach((item) => {
+              previewHtml += `
+              <tr class="border-b border-slate-100">
+                <td class="p-2 font-mono font-bold text-slate-800">${escapeHtml(item.username)}</td>
+                <td class="p-2 text-slate-700">${escapeHtml(item.nama)}</td>
+                <td class="p-2 text-slate-600">${escapeHtml(item.kelas)}</td>
+                <td class="p-2 font-bold text-slate-700">${escapeHtml(item.jenjang)}</td>
+              </tr>
+            `;
+            });
+            tbody.innerHTML = previewHtml;
+            tableWrap.classList.remove("hidden");
+          } catch (err) {
+            showNotif(
+              "importNotif",
+              "Gagal membaca file Excel: " + err.message,
+              "error",
+            );
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      async function prosesImporXlsx() {
+        hideNotif("importNotif");
+        if (!parsedExcelRecords || parsedExcelRecords.length === 0) {
           showNotif(
             "importNotif",
-            "Tempel data dari Excel terlebih dahulu!",
-            "error",
-          );
-          return;
-        }
-
-        const lines = rawText.split(/\r?\n/).filter((l) => l.trim() !== "");
-        const records = [];
-        const seenUsernames = new Set();
-
-        for (let i = 0; i < lines.length; i++) {
-          const sep = lines[i].includes("\t")
-            ? "\t"
-            : lines[i].includes(";")
-              ? ";"
-              : ",";
-          const cols = lines[i].split(sep).map((c) => c.trim());
-
-          if (cols.length < 4) continue;
-          const uname = cols[0];
-          const nama = cols[1];
-          const kelas = cols[2].toUpperCase();
-          const jenjang = normalizeJenjang(cols[3]);
-
-          if (
-            uname.toLowerCase() === "username" ||
-            nama.toLowerCase() === "nama"
-          )
-            continue;
-          if (!uname || !nama || !jenjang) continue;
-          if (seenUsernames.has(uname.toLowerCase())) continue;
-
-          seenUsernames.add(uname.toLowerCase());
-          records.push({
-            username: uname,
-            nama: nama,
-            kelas: kelas,
-            jenjang: jenjang,
-            status_login: 0,
-            status_blokir: 0,
-          });
-        }
-
-        if (records.length === 0) {
-          showNotif(
-            "importNotif",
-            "Format tidak terbaca. Pastikan ada 4 kolom: Username, Nama, Kelas, Jenjang.",
+            "Pilih file Excel (.xlsx) yang valid terlebih dahulu!",
             "error",
           );
           return;
@@ -969,38 +1274,50 @@
 
         const btn = document.getElementById("btnRunImport");
         btn.disabled = true;
-        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Mengimpor ${records.length} siswa...`;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Mengimpor ${parsedExcelRecords.length} siswa...`;
 
         try {
-          const { error } = await db
-            .from("users")
-            .upsert(records, { onConflict: "username" });
+          const chunkSize = 250;
+          for (let i = 0; i < parsedExcelRecords.length; i += chunkSize) {
+            const chunk = parsedExcelRecords.slice(i, i + chunkSize);
+            const { error } = await db
+              .from("users")
+              .upsert(chunk, { onConflict: "username" });
 
-          btn.disabled = false;
-          btn.innerHTML =
-            '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan Semua ke Database';
-
-          if (error) {
-            showNotif(
-              "importNotif",
-              "Gagal mengimpor data: " + error.message,
-              "error",
-            );
-            return;
+            if (error) {
+              btn.disabled = false;
+              btn.innerHTML =
+                '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan ke Database';
+              showNotif(
+                "importNotif",
+                "Gagal mengimpor data: " + error.message,
+                "error",
+              );
+              return;
+            }
           }
 
-          document.getElementById("importTextarea").value = "";
+          const totalImported = parsedExcelRecords.length;
+          parsedExcelRecords = [];
+          document.getElementById("xlsxFileInput").value = "";
+          document.getElementById("previewSummary").classList.add("hidden");
+          document.getElementById("previewTableWrap").classList.add("hidden");
+
+          btn.disabled = true;
+          btn.innerHTML =
+            '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan ke Database';
+
           showNotif(
             "importNotif",
-            `Berhasil menyimpan/memperbarui ${records.length} peserta ujian!`,
+            `Berhasil mengimpor/memperbarui ${totalImported} peserta ujian!`,
             "success",
-            4000,
+            4500,
           );
           loadUsersList();
         } catch (err) {
           btn.disabled = false;
           btn.innerHTML =
-            '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan Semua ke Database';
+            '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan ke Database';
           showNotif(
             "importNotif",
             "Kesalahan koneksi: " + err.message,
@@ -1025,4 +1342,3 @@
     </script>
   </body>
 </html>
-```[cite: 5]
