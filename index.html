@@ -1588,6 +1588,7 @@
       var wakeLockSentinel = null;
       var adminTokenRefreshTimer = null;
       var forceStopPollTimer = null;
+      var isPageUnloading = false;
 
       var guruSelectedMapel = "";
       var guruSelectedJenjang = "";
@@ -1611,6 +1612,45 @@
       ];
 
       var daftarMapelLengkap = DAFTAR_MAPEL_BAKU.slice();
+
+      // ==========================================
+      // HELPER PENYIMPANAN SESI UJIAN (ANTI-REFRESH)
+      // ==========================================
+      window.addEventListener("beforeunload", function () {
+        isPageUnloading = true;
+      });
+
+      function saveStudentExamSession(endTimeMs) {
+        if (!isExamActive || !currentUserData || !currentExamConfig) return;
+        try {
+          var existingRaw = sessionStorage.getItem("cbt_student_session");
+          var existingEnd = existingRaw
+            ? JSON.parse(existingRaw).endTimeMs
+            : null;
+          var finalEndTime =
+            endTimeMs ||
+            existingEnd ||
+            Date.now() + currentExamConfig.sisaDetik * 1000;
+
+          sessionStorage.setItem(
+            "cbt_student_session",
+            JSON.stringify({
+              userData: currentUserData,
+              examConfig: currentExamConfig,
+              listSoal: listSoal,
+              jawabanSiswa: jawabanSiswa,
+              currentIndex: currentIndex,
+              endTimeMs: finalEndTime,
+            }),
+          );
+        } catch (e) {}
+      }
+
+      function clearStudentExamSession() {
+        try {
+          sessionStorage.removeItem("cbt_student_session");
+        } catch (e) {}
+      }
 
       // ==========================================
       // HELPER NORMALISASI & TOKEN
@@ -1961,7 +2001,7 @@
 
       // ================= ANTI-CHEAT =================
       document.addEventListener("visibilitychange", function () {
-        if (document.hidden && isExamActive) {
+        if (document.hidden && isExamActive && !isPageUnloading) {
           triggerViolation("Pindah tab browser");
         } else if (
           !document.hidden &&
@@ -1973,11 +2013,14 @@
       });
 
       window.addEventListener("blur", function () {
-        if (isExamActive) triggerViolation("Kehilangan fokus layar (Blur)");
+        if (isExamActive && !isPageUnloading) {
+          triggerViolation("Kehilangan fokus layar (Blur)");
+        }
       });
 
       async function triggerViolation(reason) {
         isExamActive = false;
+        clearStudentExamSession();
         releaseScreenWakeLock();
         if (timerInterval) clearInterval(timerInterval);
         if (forceStopPollTimer) clearInterval(forceStopPollTimer);
@@ -2440,7 +2483,6 @@
           }
         }
       }
-
       // ================= 2. SESI UJIAN & ROTASI TOKEN (SUPABASE) =================
       async function syncAndGetExamConfigRow(cfg) {
         var currentToken = (cfg.token || "").toString().trim().toUpperCase();
@@ -2735,6 +2777,9 @@
           renderNavigator();
           startTimer(currentExamConfig.sisaDetik);
           startForceStopMonitor();
+
+          var endTimeMs = Date.now() + currentExamConfig.sisaDetik * 1000;
+          saveStudentExamSession(endTimeMs);
         } catch (err) {
           btn.disabled = false;
           btn.innerHTML = "Mulai Ujian";
@@ -2793,11 +2838,13 @@
       function startForceStopMonitor() {
         if (forceStopPollTimer) clearInterval(forceStopPollTimer);
         pollForceStopOnce();
+        // Interval 45 detik agar aman & ringan untuk 700 siswa serentak
         forceStopPollTimer = setInterval(pollForceStopOnce, 45000);
       }
 
       function executeForceStopOnClient(reasonMsg) {
         isExamActive = false;
+        clearStudentExamSession();
         releaseScreenWakeLock();
         if (timerInterval) clearInterval(timerInterval);
         if (forceStopPollTimer) clearInterval(forceStopPollTimer);
@@ -3310,7 +3357,7 @@
         }
       }
 
-      // ================= RENDER SOAL & NAVIGASI (SISWA) =================
+      // ================= RENDER SOAL, TOKEN LOCK & NAVIGASI (SISWA) =================
       function formatOptionContent(rawText) {
         if (!rawText) return "";
         if (rawText.indexOf("|") > -1) {
@@ -3339,6 +3386,85 @@
         return (
           '<span class="rich-content">' + sanitizeRichHtml(rawText) + "</span>"
         );
+      }
+
+      function isQuestionAnswered(soal) {
+        if (!soal) return false;
+        var ans = jawabanSiswa[soal.idSoal];
+        if (!ans || !ans.jawaban) return false;
+        var jwbStr = ans.jawaban.toString().trim();
+        if (jwbStr === "") return false;
+
+        // Untuk soal menjodohkan (match), pastikan seluruh pasangan terisi
+        if (soal.jenisSoal === "match") {
+          var expectedPairs = (soal.opsi || []).filter(function (o) {
+            return o.val && o.val.toString().indexOf("=") > -1;
+          }).length;
+          var answeredPairs = jwbStr.split(";;").filter(function (x) {
+            return x.trim() !== "";
+          }).length;
+          return expectedPairs > 0 && answeredPairs >= expectedPairs;
+        }
+        return true;
+      }
+
+      function isAllQuestionsAnswered() {
+        if (!listSoal || listSoal.length === 0) return false;
+        return listSoal.every(function (s) {
+          return isQuestionAnswered(s);
+        });
+      }
+
+      function updateTokenKeluarState() {
+        var tokenContainer = document.getElementById("tokenKeluarContainer");
+        var inputToken = document.getElementById("inputTokenKeluar");
+        var btnKirim = document.getElementById("btnKirimJawaban");
+        var errBox = document.getElementById("tokenKeluarError");
+        if (!tokenContainer) return;
+
+        if (currentIndex !== listSoal.length - 1) {
+          tokenContainer.classList.add("hidden");
+          return;
+        }
+
+        tokenContainer.classList.remove("hidden");
+        var belumDijawab = listSoal.filter(function (s) {
+          return !isQuestionAnswered(s);
+        }).length;
+
+        if (belumDijawab === 0) {
+          inputToken.disabled = false;
+          inputToken.classList.remove(
+            "bg-slate-100",
+            "text-slate-400",
+            "cursor-not-allowed",
+          );
+          inputToken.classList.add("bg-white");
+
+          btnKirim.disabled = false;
+          btnKirim.classList.remove("opacity-50", "cursor-not-allowed");
+
+          errBox.classList.add("hidden");
+          errBox.innerText = "";
+        } else {
+          inputToken.disabled = true;
+          inputToken.value = "";
+          inputToken.classList.remove("bg-white");
+          inputToken.classList.add(
+            "bg-slate-100",
+            "text-slate-400",
+            "cursor-not-allowed",
+          );
+
+          btnKirim.disabled = true;
+          btnKirim.classList.add("opacity-50", "cursor-not-allowed");
+
+          errBox.innerText =
+            "Masih ada " +
+            belumDijawab +
+            " soal yang belum dijawab lengkap. Selesaikan semua soal terlebih dahulu untuk mengaktifkan Token Keluar.";
+          errBox.classList.remove("hidden");
+        }
       }
 
       function renderQuestion(index) {
@@ -3469,17 +3595,16 @@
           });
         }
 
-        var tokenContainer = document.getElementById("tokenKeluarContainer");
         if (index === listSoal.length - 1) {
-          tokenContainer.classList.remove("hidden");
           document.getElementById("btnNext").classList.add("hidden");
         } else {
-          tokenContainer.classList.add("hidden");
           document.getElementById("btnNext").classList.remove("hidden");
         }
 
         document.getElementById("btnPrev").disabled = index === 0;
         renderNavigator();
+        updateTokenKeluarState();
+        saveStudentExamSession();
       }
 
       function hitungSkorButirLokal(soalObj, jwbRaw) {
@@ -3535,6 +3660,7 @@
           ragu: raguFlag,
         };
         renderNavigator();
+        saveStudentExamSession();
 
         var soalObj = listSoal.find(function (s) {
           return s.idSoal === id;
@@ -3593,6 +3719,7 @@
           jawabanSiswa[id].ragu = el.checked;
         }
         renderNavigator();
+        saveStudentExamSession();
 
         var soalObj = listSoal[currentIndex];
         var jwbNow = jawabanSiswa[id].jawaban;
@@ -3622,6 +3749,7 @@
           );
         }
       }
+
       function nextQuestion() {
         if (currentIndex < listSoal.length - 1)
           renderQuestion(currentIndex + 1);
@@ -3638,10 +3766,10 @@
         listSoal.forEach(function (s, i) {
           var cls = "bg-slate-200 text-slate-700";
           var ans = jawabanSiswa[s.idSoal];
-          if (ans && ans.jawaban) count++;
+          var sudahTerjawab = isQuestionAnswered(s);
+          if (sudahTerjawab) count++;
           if (ans && ans.ragu) cls = "bg-amber-400 font-bold text-slate-900";
-          else if (ans && ans.jawaban)
-            cls = "bg-emerald-500 font-bold text-white";
+          else if (sudahTerjawab) cls = "bg-emerald-500 font-bold text-white";
           if (i === currentIndex) cls += " ring-2 ring-indigo-600";
           grid.innerHTML +=
             '<button type="button" onclick="renderQuestion(' +
@@ -3654,9 +3782,11 @@
         });
         document.getElementById("progressCount").innerText =
           count + "/" + listSoal.length;
+        updateTokenKeluarState();
       }
 
       function startTimer(sec) {
+        if (timerInterval) clearInterval(timerInterval);
         timerInterval = setInterval(function () {
           var h = Math.floor(sec / 3600),
             m = Math.floor((sec % 3600) / 60),
@@ -3775,6 +3905,7 @@
         if (!isExamActive || !currentUserData || !currentExamConfig) return;
 
         isExamActive = false;
+        clearStudentExamSession();
         releaseScreenWakeLock();
         if (forceStopPollTimer) clearInterval(forceStopPollTimer);
 
@@ -3836,6 +3967,13 @@
         errBox.classList.add("hidden");
         errBox.innerText = "";
 
+        if (!isAllQuestionsAnswered()) {
+          errBox.innerText =
+            "Semua soal wajib dijawab lengkap sebelum mengakhiri ujian!";
+          errBox.classList.remove("hidden");
+          return;
+        }
+
         if (!tokenKeluar) {
           errBox.innerText = "Token Keluar tidak boleh kosong!";
           errBox.classList.remove("hidden");
@@ -3885,6 +4023,7 @@
 
           if (res.success) {
             isExamActive = false;
+            clearStudentExamSession();
             releaseScreenWakeLock();
             if (timerInterval) clearInterval(timerInterval);
             if (forceStopPollTimer) clearInterval(forceStopPollTimer);
@@ -5214,8 +5353,9 @@
         }
       }
 
-      window.addEventListener("DOMContentLoaded", function () {
+      window.addEventListener("DOMContentLoaded", async function () {
         try {
+          // 1. Cek sesi Admin / Guru terlebih dahulu
           var savedSessionRaw = sessionStorage.getItem("cbt_admin_session");
           if (savedSessionRaw) {
             var parsed = JSON.parse(savedSessionRaw);
@@ -5240,7 +5380,87 @@
               return;
             }
           }
-        } catch (e) {}
+
+          // 2. Cek sesi Ujian Siswa yang sedang berlangsung (jika halaman tidak sengaja di-refresh)
+          var savedStudentRaw = sessionStorage.getItem("cbt_student_session");
+          if (savedStudentRaw) {
+            var st = JSON.parse(savedStudentRaw);
+            if (
+              st &&
+              st.userData &&
+              st.examConfig &&
+              st.listSoal &&
+              st.listSoal.length > 0
+            ) {
+              const { data: uRows } = await db
+                .from("users")
+                .select("status_blokir, status_login")
+                .eq("username", st.userData.username)
+                .limit(1);
+
+              const { data: cRows } = await db
+                .from("ujian_config")
+                .select("status")
+                .eq("kode", st.examConfig.kodeUjian)
+                .limit(1);
+
+              var usrDb = uRows && uRows.length > 0 ? uRows[0] : null;
+              var cfgDb = cRows && cRows.length > 0 ? cRows[0] : null;
+
+              if (
+                usrDb &&
+                (parseInt(usrDb.status_blokir) || 0) === 0 &&
+                cfgDb &&
+                isStatusAktif(cfgDb.status)
+              ) {
+                var sisaDetikBaru = Math.floor(
+                  (st.endTimeMs - Date.now()) / 1000,
+                );
+                if (sisaDetikBaru > 0) {
+                  currentUserData = st.userData;
+                  currentExamConfig = st.examConfig;
+                  currentExamConfig.sisaDetik = sisaDetikBaru;
+                  listSoal = st.listSoal;
+                  jawabanSiswa = st.jawabanSiswa || {};
+                  currentIndex = st.currentIndex || 0;
+
+                  await db
+                    .from("users")
+                    .update({ status_login: 1 })
+                    .eq("username", currentUserData.username);
+
+                  document.getElementById("loginPage").classList.add("hidden");
+                  document
+                    .getElementById("modalKonfirmasi")
+                    .classList.add("hidden");
+                  document
+                    .getElementById("examPage")
+                    .classList.remove("hidden");
+                  document.getElementById("examTitle").innerText =
+                    currentExamConfig.namaUjian;
+                  document.getElementById("studentNameDisplay").innerText =
+                    currentUserData.nama;
+                  document.getElementById("studentClassDisplay").innerText =
+                    currentUserData.kelas;
+
+                  isExamActive = true;
+                  requestScreenWakeLock();
+                  renderQuestion(currentIndex);
+                  renderNavigator();
+                  startTimer(sisaDetikBaru);
+                  startForceStopMonitor();
+                  return;
+                } else {
+                  clearStudentExamSession();
+                }
+              } else {
+                clearStudentExamSession();
+              }
+            }
+          }
+        } catch (e) {
+          clearStudentExamSession();
+        }
 
         showLogin("murid");
       });
