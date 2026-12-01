@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hasil Ujian</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body
+    class="bg-slate-100 font-sans text-slate-800 min-h-screen flex flex-col"
+  >
+    <!-- HEADER -->
+    <header
+      class="bg-slate-900 text-white px-6 py-4 flex flex-wrap justify-between items-center gap-3 shadow-md"
+    >
+      <div class="flex items-center gap-3">
+        <img
+          src="https://drive.google.com/thumbnail?id=1VLtRivK_4Fx5E_SsNgZEfNwDmMUFBe6s&sz=w1000"
+          alt="Logo"
+          class="w-10 h-10 object-contain bg-white rounded-lg p-1"
+        />
+        <div>
+          <h1 class="font-bold text-lg leading-tight">
+            Manajemen &amp; Rekap Hasil Ujian
+          </h1>
+          <p class="text-xs text-slate-400">
+            COMPUTER ASSISTED TEST • SMPN 13 KENDARI
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onclick="loadHasilFromSupabase()"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold transition"
+        >
+          <i class="fa-solid fa-rotate mr-1.5"></i> Muat Ulang Database
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="p-4 md:p-6 max-w-7xl mx-auto w-full flex-grow space-y-5">
+      <!-- NOTIFIKASI INLINE -->
+      <div
+        id="notifBox"
+        class="hidden p-3.5 rounded-xl text-xs font-semibold text-center"
+      ></div>
+
+      <!-- KARTU STATISTIK RINGKAS -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500 block">Total Record Tampil</span>
+          <strong id="statTotal" class="text-2xl font-extrabold text-slate-900"
+            >0</strong
+          >
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500 block">Rata-Rata Nilai</span>
+          <strong id="statRata" class="text-2xl font-extrabold text-indigo-600"
+            >0</strong
+          >
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500 block">Nilai Tertinggi</span>
+          <strong id="statMax" class="text-2xl font-extrabold text-emerald-600"
+            >0</strong
+          >
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500 block">Nilai Terendah</span>
+          <strong id="statMin" class="text-2xl font-extrabold text-rose-600"
+            >0</strong
+          >
+        </div>
+      </div>
+
+      <!-- TOOLBAR EKSPOR, IMPOR JSON, SAVE RECORD & FILTER -->
+      <div
+        class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4"
+      >
+        <div
+          class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-4"
+        >
+          <div>
+            <h2 class="font-bold text-base text-slate-900">
+              <i class="fa-solid fa-file-export text-indigo-600 mr-1.5"></i>
+              Alat Data (Export / Load / Save Record)
+            </h2>
+            <p class="text-xs text-slate-500">
+              Ekspor laporan ke Excel/JSON, atau muat file JSON cadangan untuk
+              disimpan kembali ke database.
+            </p>
+          </div>
+
+          <!-- TOMBOL AKSI FILE -->
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- EXPORT XLSX -->
+            <button
+              type="button"
+              onclick="exportToXLSX()"
+              class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition flex items-center"
+            >
+              <i class="fa-solid fa-file-excel mr-1.5"></i> Export XLSX
+            </button>
+
+            <!-- EXPORT JSON -->
+            <button
+              type="button"
+              onclick="exportToJSON()"
+              class="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition flex items-center"
+            >
+              <i class="fa-solid fa-file-code mr-1.5"></i> Export JSON
+            </button>
+
+            <!-- LOAD JSON -->
+            <input
+              type="file"
+              id="inputLoadJson"
+              accept=".json,application/json"
+              onchange="handleLoadJSON(event)"
+              class="hidden"
+            />
+            <button
+              type="button"
+              onclick="document.getElementById('inputLoadJson').click()"
+              class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition flex items-center"
+            >
+              <i class="fa-solid fa-folder-open mr-1.5"></i> Load JSON
+            </button>
+
+            <!-- SAVE RECORD (MUNCUL AKTIF SETELAH LOAD JSON) -->
+            <button
+              type="button"
+              id="btnSaveRecords"
+              onclick="saveLoadedRecordsToSupabase()"
+              disabled
+              class="bg-slate-200 text-slate-400 cursor-not-allowed px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center"
+            >
+              <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Save Record
+            </button>
+          </div>
+        </div>
+
+        <!-- BANNER MODE PREVIEW LOAD JSON -->
+        <div
+          id="jsonPreviewBanner"
+          class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-3 text-xs"
+        >
+          <div class="flex items-center gap-2 text-indigo-900">
+            <i class="fa-solid fa-circle-info text-indigo-600 text-base"></i>
+            <div>
+              <strong class="block"
+                >Mode Pratinjau File JSON (<span id="jsonFileNameDisplay"></span
+                >)</strong
+              >
+              <span class="text-indigo-700"
+                >Menampilkan <strong id="jsonRecordCount">0</strong> record dari
+                file lokal. Klik <strong>Save Record</strong> untuk menyimpan ke
+                database Supabase, atau <strong>Batal</strong> untuk kembali ke
+                data live.</span
+              >
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="batalPreviewJSON()"
+              class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 px-3 py-1.5 rounded-lg font-bold"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onclick="saveLoadedRecordsToSupabase()"
+              class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-lg font-bold shadow-sm"
+            >
+              <i class="fa-solid fa-floppy-disk mr-1"></i> Save Record Sekarang
+            </button>
+          </div>
+        </div>
+
+        <!-- BARIS FILTER DATA -->
+        <div
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs"
+        >
+          <div>
+            <label class="font-bold text-slate-600 block mb-1"
+              >Filter Kode / Sesi Ujian</label
+            >
+            <select
+              id="filterKodeUjian"
+              onchange="renderHasilTable()"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold bg-slate-50"
+            >
+              <option value="">Semua Sesi Ujian</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 block mb-1"
+              >Filter Kelas</label
+            >
+            <select
+              id="filterKelas"
+              onchange="renderHasilTable()"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold bg-slate-50"
+            >
+              <option value="">Semua Kelas</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="font-bold text-slate-600 block mb-1"
+              >Cari Peserta</label
+            >
+            <input
+              type="text"
+              id="cariPesertaInput"
+              oninput="renderHasilTable()"
+              placeholder="Ketik username atau nama peserta..."
+              class="w-full border border-slate-300 rounded-xl px-3 py-2"
+            />
+          </div>
+          <div class="flex items-end">
+            <button
+              type="button"
+              id="btnHapusTerfilter"
+              onclick="konfirmasiHapusMassal()"
+              class="w-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 px-3 py-2 rounded-xl font-bold transition"
+            >
+              <i class="fa-solid fa-trash-can mr-1"></i> Hapus Data Tampil
+            </button>
+          </div>
+        </div>
+
+        <!-- KONFIRMASI HAPUS MASSAL INLINE -->
+        <div
+          id="confirmMassDeleteBox"
+          class="hidden bg-rose-50 border border-rose-300 rounded-xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs text-rose-800 font-semibold"
+        >
+          <span>
+            <i
+              class="fa-solid fa-triangle-exclamation mr-1.5 text-rose-600"
+            ></i>
+            Yakin ingin menghapus
+            <strong id="massDeleteCountText">0</strong> record yang sedang
+            tampil? Tindakan ini tidak dapat dibatalkan.
+          </span>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              onclick="eksekusiHapusMassal()"
+              class="bg-rose-700 hover:bg-rose-800 text-white px-3 py-1.5 rounded-lg font-bold"
+            >
+              Ya, Hapus Semua
+            </button>
+            <button
+              type="button"
+              onclick="batalHapusMassal()"
+              class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 px-3 py-1.5 rounded-lg font-bold"
+            >
+              Batal
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABEL HASIL UJIAN -->
+      <div
+        class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+      >
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-700">
+              <tr>
+                <th class="p-3.5 w-12 text-center">No</th>
+                <th class="p-3.5">Waktu Selesai</th>
+                <th class="p-3.5">Username</th>
+                <th class="p-3.5">Nama Peserta</th>
+                <th class="p-3.5">Kelas</th>
+                <th class="p-3.5">Kode Ujian</th>
+                <th class="p-3.5 text-center">Skor / Bobot</th>
+                <th class="p-3.5 text-center">Nilai Akhir</th>
+                <th class="p-3.5 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableHasilBody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="9" class="p-8 text-center text-slate-400">
+                  <i class="fa-solid fa-spinner fa-spin mr-2"></i> Memuat data
+                  hasil ujian...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      // ==========================================
+      // KONFIGURASI SUPABASE
+      // ==========================================
+      const SUPABASE_URL = "https://eflerjqcninpreghkren.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_907ndy6WF-8GbgsXPKnJ8w_ROSAeeEL";
+      const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+      var dbHasilList = [];
+      var stagedJsonList = [];
+      var isPreviewJsonMode = false;
+      var ujianMapelMap = {};
+      var pendingDeleteKey = null;
+
+      // ==========================================
+      // HELPER NOTIFIKASI INLINE
+      // ==========================================
+      function showNotif(msg, type, autoHideMs) {
+        var el = document.getElementById("notifBox");
+        if (!el) return;
+        el.className =
+          "p-3.5 rounded-xl text-xs font-semibold text-center border";
+        if (type === "success") {
+          el.classList.add(
+            "bg-emerald-50",
+            "border-emerald-200",
+            "text-emerald-700",
+          );
+        } else if (type === "warning") {
+          el.classList.add("bg-amber-50", "border-amber-200", "text-amber-800");
+        } else {
+          el.classList.add("bg-rose-50", "border-rose-200", "text-rose-700");
+        }
+        el.innerText = msg;
+        el.classList.remove("hidden");
+
+        if (autoHideMs && autoHideMs > 0) {
+          setTimeout(function () {
+            el.classList.add("hidden");
+          }, autoHideMs);
+        }
+      }
+
+      function hideNotif() {
+        var el = document.getElementById("notifBox");
+        if (el) el.classList.add("hidden");
+      }
+
+      function getRowUniqueKey(item, idx) {
+        if (item.id !== undefined && item.id !== null && item.id !== "") {
+          return "ID_" + item.id;
+        }
+        return (
+          "UK_" +
+          (item.username || "") +
+          "_" +
+          (item.kode_ujian || "") +
+          "_" +
+          idx
+        );
+      }
+
+      // ==========================================
+      // LOAD DATA DARI SUPABASE
+      // ==========================================
+      async function loadHasilFromSupabase() {
+        var tbody = document.getElementById("tableHasilBody");
+        tbody.innerHTML =
+          '<tr><td colspan="9" class="p-8 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Memuat data hasil ujian...</td></tr>';
+
+        try {
+          const { data: cfgRows } = await db
+            .from("ujian_config")
+            .select("kode, nama");
+
+          ujianMapelMap = {};
+          (cfgRows || []).forEach(function (c) {
+            if (c.kode) {
+              ujianMapelMap[c.kode.toString().trim().toUpperCase()] =
+                c.nama || "";
+            }
+          });
+
+          const { data: hasilRows, error } = await db
+            .from("hasil")
+            .select("*")
+            .order("waktu", { ascending: false });
+
+          if (error) {
+            showNotif("Gagal memuat data hasil: " + error.message, "error", 0);
+            tbody.innerHTML =
+              '<tr><td colspan="9" class="p-8 text-center text-rose-600 font-semibold">Error: ' +
+              error.message +
+              "</td></tr>";
+            return;
+          }
+
+          dbHasilList = hasilRows || [];
+          populateFilterDropdowns();
+          renderHasilTable();
+        } catch (err) {
+          showNotif("Terjadi kesalahan koneksi: " + err.message, "error", 0);
+        }
+      }
+
+      function getActiveSourceList() {
+        return isPreviewJsonMode ? stagedJsonList : dbHasilList;
+      }
+
+      function populateFilterDropdowns() {
+        var source = getActiveSourceList();
+        var selKode = document.getElementById("filterKodeUjian");
+        var selKelas = document.getElementById("filterKelas");
+
+        var currentKode = selKode.value;
+        var currentKelas = selKelas.value;
+
+        var kodeSet = {};
+        var kelasSet = {};
+
+        source.forEach(function (item) {
+          var k = (item.kode_ujian || "").toString().trim().toUpperCase();
+          var kl = (item.kelas || "").toString().trim().toUpperCase();
+          if (k) kodeSet[k] = true;
+          if (kl) kelasSet[kl] = true;
+        });
+
+        var htmlKode = '<option value="">Semua Sesi Ujian</option>';
+        Object.keys(kodeSet)
+          .sort()
+          .forEach(function (k) {
+            var namaMapel = ujianMapelMap[k] ? " - " + ujianMapelMap[k] : "";
+            var sel = currentKode === k ? "selected" : "";
+            htmlKode +=
+              '<option value="' +
+              k +
+              '" ' +
+              sel +
+              ">" +
+              k +
+              namaMapel +
+              "</option>";
+          });
+        selKode.innerHTML = htmlKode;
+
+        var htmlKelas = '<option value="">Semua Kelas</option>';
+        Object.keys(kelasSet)
+          .sort()
+          .forEach(function (kl) {
+            var sel = currentKelas === kl ? "selected" : "";
+            htmlKelas +=
+              '<option value="' + kl + '" ' + sel + ">" + kl + "</option>";
+          });
+        selKelas.innerHTML = htmlKelas;
+      }
+
+      function getFilteredRecords() {
+        var source = getActiveSourceList();
+        var fKode = document
+          .getElementById("filterKodeUjian")
+          .value.trim()
+          .toUpperCase();
+        var fKelas = document
+          .getElementById("filterKelas")
+          .value.trim()
+          .toUpperCase();
+        var keyword = document
+          .getElementById("cariPesertaInput")
+          .value.trim()
+          .toLowerCase();
+
+        return source.filter(function (item) {
+          var k = (item.kode_ujian || "").toString().trim().toUpperCase();
+          var kl = (item.kelas || "").toString().trim().toUpperCase();
+          var u = (item.username || "").toString().toLowerCase();
+          var n = (item.nama || "").toString().toLowerCase();
+
+          var matchKode = !fKode || k === fKode;
+          var matchKelas = !fKelas || kl === fKelas;
+          var matchKeyword =
+            !keyword || u.indexOf(keyword) > -1 || n.indexOf(keyword) > -1;
+
+          return matchKode && matchKelas && matchKeyword;
+        });
+      }
+
+      function updateStatistics(filteredList) {
+        var total = filteredList.length;
+        document.getElementById("statTotal").innerText = total;
+
+        if (total === 0) {
+          document.getElementById("statRata").innerText = "0";
+          document.getElementById("statMax").innerText = "0";
+          document.getElementById("statMin").innerText = "0";
+          return;
+        }
+
+        var sum = 0;
+        var maxVal = -Infinity;
+        var minVal = Infinity;
+
+        filteredList.forEach(function (item) {
+          var val = parseFloat(item.nilai) || 0;
+          sum += val;
+          if (val > maxVal) maxVal = val;
+          if (val < minVal) minVal = val;
+        });
+
+        var avg = Math.round((sum / total) * 100) / 100;
+        document.getElementById("statRata").innerText = avg;
+        document.getElementById("statMax").innerText = maxVal;
+        document.getElementById("statMin").innerText = minVal;
+      }
+
+      function renderHasilTable() {
+        var tbody = document.getElementById("tableHasilBody");
+        var filtered = getFilteredRecords();
+        updateStatistics(filtered);
+
+        if (filtered.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="9" class="p-8 text-center text-slate-400">Tidak ada data hasil ujian yang ditemukan.</td></tr>';
+          return;
+        }
+
+        var html = "";
+        filtered.forEach(function (item, index) {
+          var rowKey = getRowUniqueKey(item, index);
+          var isConfirming = pendingDeleteKey === rowKey;
+
+          var waktuStr = "-";
+          if (item.waktu) {
+            var d = new Date(item.waktu);
+            waktuStr = !isNaN(d.getTime())
+              ? d.toLocaleString("id-ID")
+              : item.waktu;
+          }
+
+          var skorStr =
+            item.skor_diperoleh !== undefined && item.total_bobot !== undefined
+              ? item.skor_diperoleh + " / " + item.total_bobot
+              : "-";
+
+          var nilaiNum = parseFloat(item.nilai) || 0;
+          var nilaiBadgeClass =
+            nilaiNum >= 75
+              ? "bg-emerald-100 text-emerald-800"
+              : nilaiNum >= 50
+                ? "bg-amber-100 text-amber-800"
+                : "bg-rose-100 text-rose-800";
+
+          var kodeUpper = (item.kode_ujian || "").toString().toUpperCase();
+          var namaMapel = ujianMapelMap[kodeUpper]
+            ? '<span class="block text-[11px] text-slate-400 font-normal">' +
+              ujianMapelMap[kodeUpper] +
+              "</span>"
+            : "";
+
+          var aksiHtml = isConfirming
+            ? '<div class="flex items-center justify-center gap-1">' +
+              '<button type="button" onclick="eksekusiHapusRecord(\'' +
+              rowKey +
+              '\')" class="bg-rose-700 hover:bg-rose-800 text-white px-2.5 py-1 rounded-lg text-xs font-bold">Yakin?</button>' +
+              '<button type="button" onclick="batalHapusRecord()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2 py-1 rounded-lg text-xs font-bold">Batal</button>' +
+              "</div>"
+            : '<button type="button" onclick="konfirmasiHapusRecord(\'' +
+              rowKey +
+              '\')" title="Hapus Record" class="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 px-2.5 py-1 rounded-lg text-xs font-bold transition">' +
+              '<i class="fa-solid fa-trash mr-1"></i> Hapus</button>';
+
+          html +=
+            '<tr class="hover:bg-slate-50/80 transition">' +
+            '<td class="p-3.5 text-center text-xs text-slate-500 font-semibold">' +
+            (index + 1) +
+            "</td>" +
+            '<td class="p-3.5 text-xs text-slate-600 whitespace-nowrap">' +
+            waktuStr +
+            "</td>" +
+            '<td class="p-3.5 font-mono text-xs font-bold text-slate-800">' +
+            (item.username || "-") +
+            "</td>" +
+            '<td class="p-3.5 font-semibold text-slate-900">' +
+            (item.nama || "-") +
+            "</td>" +
+            '<td class="p-3.5 text-xs font-semibold text-slate-700">' +
+            (item.kelas || "-") +
+            "</td>" +
+            '<td class="p-3.5 text-xs font-bold text-indigo-700">' +
+            kodeUpper +
+            namaMapel +
+            "</td>" +
+            '<td class="p-3.5 text-center text-xs text-slate-600 font-mono">' +
+            skorStr +
+            "</td>" +
+            '<td class="p-3.5 text-center">' +
+            '<span class="px-3 py-1 rounded-full text-xs font-extrabold ' +
+            nilaiBadgeClass +
+            '">' +
+            nilaiNum +
+            "</span>" +
+            "</td>" +
+            '<td class="p-3.5 text-center whitespace-nowrap">' +
+            aksiHtml +
+            "</td>" +
+            "</tr>";
+        });
+
+        tbody.innerHTML = html;
+      }
+
+      // ==========================================
+      // EXPORT XLSX (EXCEL)
+      // ==========================================
+      function exportToXLSX() {
+        var dataToExport = getFilteredRecords();
+        if (dataToExport.length === 0) {
+          showNotif("Tidak ada data untuk di-export ke XLSX!", "warning", 3500);
+          return;
+        }
+
+        var rows = dataToExport.map(function (item, idx) {
+          var kodeUpper = (item.kode_ujian || "").toString().toUpperCase();
+          var waktuStr = item.waktu
+            ? new Date(item.waktu).toLocaleString("id-ID")
+            : "";
+          return {
+            No: idx + 1,
+            Waktu: waktuStr,
+            Username: item.username || "",
+            "Nama Peserta": item.nama || "",
+            Kelas: item.kelas || "",
+            "Kode Ujian": kodeUpper,
+            "Mata Pelajaran": ujianMapelMap[kodeUpper] || "",
+            "Skor Diperoleh": parseFloat(item.skor_diperoleh) || 0,
+            "Total Bobot": parseFloat(item.total_bobot) || 0,
+            "Nilai Akhir": parseFloat(item.nilai) || 0,
+          };
+        });
+
+        var worksheet = XLSX.utils.json_to_sheet(rows);
+        worksheet["!cols"] = [
+          { wch: 5 },
+          { wch: 22 },
+          { wch: 16 },
+          { wch: 30 },
+          { wch: 12 },
+          { wch: 14 },
+          { wch: 26 },
+          { wch: 15 },
+          { wch: 13 },
+          { wch: 13 },
+        ];
+
+        var workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Hasil Ujian");
+
+        var filterKode =
+          document.getElementById("filterKodeUjian").value || "SEMUA";
+        var tgl = new Date().toISOString().slice(0, 10);
+        var fileName = "Hasil_Ujian_" + filterKode + "_" + tgl + ".xlsx";
+
+        XLSX.writeFile(workbook, fileName);
+        showNotif(
+          "Berhasil mengunduh file Excel: " + fileName,
+          "success",
+          3500,
+        );
+      }
+
+      // ==========================================
+      // EXPORT JSON
+      // ==========================================
+      function exportToJSON() {
+        var dataToExport = getFilteredRecords();
+        if (dataToExport.length === 0) {
+          showNotif("Tidak ada data untuk di-export ke JSON!", "warning", 3500);
+          return;
+        }
+
+        var cleanRecords = dataToExport.map(function (item) {
+          return {
+            waktu: item.waktu || new Date().toISOString(),
+            username: item.username || "",
+            nama: item.nama || "",
+            kelas: item.kelas || "",
+            kode_ujian: item.kode_ujian || "",
+            skor_diperoleh: parseFloat(item.skor_diperoleh) || 0,
+            total_bobot: parseFloat(item.total_bobot) || 0,
+            nilai: parseFloat(item.nilai) || 0,
+          };
+        });
+
+        var payload = {
+          exported_at: new Date().toISOString(),
+          total_records: cleanRecords.length,
+          records: cleanRecords,
+        };
+
+        var jsonStr = JSON.stringify(payload, null, 2);
+        var blob = new Blob([jsonStr], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+
+        var filterKode =
+          document.getElementById("filterKodeUjian").value || "SEMUA";
+        var tgl = new Date().toISOString().slice(0, 10);
+        var fileName = "Backup_Hasil_" + filterKode + "_" + tgl + ".json";
+
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showNotif(
+          "Berhasil mengekspor " +
+            cleanRecords.length +
+            " record ke " +
+            fileName,
+          "success",
+          3500,
+        );
+      }
+
+      // ==========================================
+      // LOAD JSON & SAVE RECORD TO SUPABASE
+      // ==========================================
+      function setSaveButtonState(enabled) {
+        var btn = document.getElementById("btnSaveRecords");
+        if (!btn) return;
+        if (enabled) {
+          btn.disabled = false;
+          btn.className =
+            "bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition flex items-center cursor-pointer";
+        } else {
+          btn.disabled = true;
+          btn.className =
+            "bg-slate-200 text-slate-400 cursor-not-allowed px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center";
+        }
+      }
+
+      function handleLoadJSON(event) {
+        var file = event.target.files[0];
+        if (!file) return;
+
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            var parsed = JSON.parse(e.target.result);
+            var rawArray = Array.isArray(parsed)
+              ? parsed
+              : parsed && Array.isArray(parsed.records)
+                ? parsed.records
+                : null;
+
+            if (!rawArray || rawArray.length === 0) {
+              showNotif(
+                "Format file JSON tidak valid atau tidak berisi data record hasil ujian!",
+                "error",
+                5000,
+              );
+              event.target.value = "";
+              return;
+            }
+
+            stagedJsonList = rawArray.map(function (r, idx) {
+              return {
+                _tempIdx: idx,
+                waktu: r.waktu || new Date().toISOString(),
+                username: (r.username || "").toString().trim(),
+                nama: (r.nama || "").toString().trim(),
+                kelas: (r.kelas || "").toString().trim(),
+                kode_ujian: (r.kode_ujian || "")
+                  .toString()
+                  .trim()
+                  .toUpperCase(),
+                skor_diperoleh: parseFloat(r.skor_diperoleh) || 0,
+                total_bobot: parseFloat(r.total_bobot) || 0,
+                nilai: parseFloat(r.nilai) || 0,
+              };
+            });
+
+            isPreviewJsonMode = true;
+            pendingDeleteKey = null;
+
+            document.getElementById("jsonFileNameDisplay").innerText =
+              file.name;
+            document.getElementById("jsonRecordCount").innerText =
+              stagedJsonList.length;
+            document
+              .getElementById("jsonPreviewBanner")
+              .classList.remove("hidden");
+
+            setSaveButtonState(true);
+            populateFilterDropdowns();
+            renderHasilTable();
+
+            showNotif(
+              "File JSON berhasil dimuat (" +
+                stagedJsonList.length +
+                " record). Periksa data di tabel lalu klik 'Save Record' untuk menyimpan ke database.",
+              "warning",
+              5000,
+            );
+          } catch (err) {
+            showNotif("Gagal membaca file JSON: " + err.message, "error", 5000);
+          }
+          event.target.value = "";
+        };
+        reader.readAsText(file);
+      }
+
+      function batalPreviewJSON() {
+        isPreviewJsonMode = false;
+        stagedJsonList = [];
+        pendingDeleteKey = null;
+        document.getElementById("jsonPreviewBanner").classList.add("hidden");
+        setSaveButtonState(false);
+        populateFilterDropdowns();
+        renderHasilTable();
+        hideNotif();
+      }
+
+      async function saveLoadedRecordsToSupabase() {
+        if (!isPreviewJsonMode || stagedJsonList.length === 0) {
+          showNotif(
+            "Silakan muat file JSON terlebih dahulu sebelum menyimpan record.",
+            "warning",
+            3500,
+          );
+          return;
+        }
+
+        var btn = document.getElementById("btnSaveRecords");
+        btn.disabled = true;
+        btn.innerHTML =
+          '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menyimpan...';
+
+        try {
+          var insertedCount = 0;
+          var updatedCount = 0;
+
+          for (var i = 0; i < stagedJsonList.length; i++) {
+            var rec = stagedJsonList[i];
+            if (!rec.username || !rec.kode_ujian) continue;
+
+            var payload = {
+              waktu: rec.waktu || new Date().toISOString(),
+              username: rec.username,
+              nama: rec.nama,
+              kelas: rec.kelas,
+              kode_ujian: rec.kode_ujian,
+              skor_diperoleh: parseFloat(rec.skor_diperoleh) || 0,
+              total_bobot: parseFloat(rec.total_bobot) || 0,
+              nilai: parseFloat(rec.nilai) || 0,
+            };
+
+            const { data: existing } = await db
+              .from("hasil")
+              .select("id")
+              .eq("username", rec.username)
+              .eq("kode_ujian", rec.kode_ujian)
+              .limit(1);
+
+            if (existing && existing.length > 0) {
+              const { error: upErr } = await db
+                .from("hasil")
+                .update(payload)
+                .eq("id", existing[0].id);
+              if (!upErr) updatedCount++;
+            } else {
+              const { error: inErr } = await db.from("hasil").insert(payload);
+              if (!inErr) insertedCount++;
+            }
+          }
+
+          isPreviewJsonMode = false;
+          stagedJsonList = [];
+          document.getElementById("jsonPreviewBanner").classList.add("hidden");
+          setSaveButtonState(false);
+          btn.innerHTML =
+            '<i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Save Record';
+
+          showNotif(
+            "Save Record selesai! " +
+              insertedCount +
+              " data baru ditambahkan, " +
+              updatedCount +
+              " data diperbarui.",
+            "success",
+            5000,
+          );
+          await loadHasilFromSupabase();
+        } catch (err) {
+          btn.disabled = false;
+          btn.innerHTML =
+            '<i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Save Record';
+          showNotif(
+            "Gagal menyimpan record ke database: " + err.message,
+            "error",
+            5000,
+          );
+        }
+      }
+
+      // ==========================================
+      // HAPUS RECORD SATUAN & MASSAL
+      // ==========================================
+      function konfirmasiHapusRecord(rowKey) {
+        pendingDeleteKey = rowKey;
+        renderHasilTable();
+      }
+
+      function batalHapusRecord() {
+        pendingDeleteKey = null;
+        renderHasilTable();
+      }
+
+      async function eksekusiHapusRecord(rowKey) {
+        pendingDeleteKey = null;
+        var filtered = getFilteredRecords();
+
+        var targetIdx = filtered.findIndex(function (item, idx) {
+          return getRowUniqueKey(item, idx) === rowKey;
+        });
+
+        if (targetIdx === -1) return;
+        var targetItem = filtered[targetIdx];
+
+        if (isPreviewJsonMode) {
+          stagedJsonList = stagedJsonList.filter(function (x) {
+            return x !== targetItem;
+          });
+          document.getElementById("jsonRecordCount").innerText =
+            stagedJsonList.length;
+          if (stagedJsonList.length === 0) {
+            batalPreviewJSON();
+          } else {
+            renderHasilTable();
+          }
+          showNotif("Record dihapus dari pratinjau JSON.", "success", 2500);
+          return;
+        }
+
+        try {
+          var query = db.from("hasil").delete();
+          if (targetItem.id !== undefined && targetItem.id !== null) {
+            query = query.eq("id", targetItem.id);
+          } else {
+            query = query
+              .eq("username", targetItem.username)
+              .eq("kode_ujian", targetItem.kode_ujian);
+          }
+
+          const { error } = await query;
+          if (error) {
+            showNotif(
+              "Gagal menghapus record: " + error.message,
+              "error",
+              4000,
+            );
+            return;
+          }
+
+          showNotif(
+            "Record hasil milik " +
+              (targetItem.nama || targetItem.username) +
+              " berhasil dihapus.",
+            "success",
+            3000,
+          );
+          await loadHasilFromSupabase();
+        } catch (err) {
+          showNotif("Error: " + err.message, "error", 4000);
+        }
+      }
+
+      function konfirmasiHapusMassal() {
+        var filtered = getFilteredRecords();
+        if (filtered.length === 0) {
+          showNotif(
+            "Tidak ada data yang ditampilkan untuk dihapus.",
+            "warning",
+            3000,
+          );
+          return;
+        }
+        document.getElementById("massDeleteCountText").innerText =
+          filtered.length;
+        document
+          .getElementById("confirmMassDeleteBox")
+          .classList.remove("hidden");
+      }
+
+      function batalHapusMassal() {
+        document.getElementById("confirmMassDeleteBox").classList.add("hidden");
+      }
+
+      async function eksekusiHapusMassal() {
+        batalHapusMassal();
+        var filtered = getFilteredRecords();
+        if (filtered.length === 0) return;
+
+        if (isPreviewJsonMode) {
+          stagedJsonList = stagedJsonList.filter(function (item) {
+            return filtered.indexOf(item) === -1;
+          });
+          document.getElementById("jsonRecordCount").innerText =
+            stagedJsonList.length;
+          if (stagedJsonList.length === 0) {
+            batalPreviewJSON();
+          } else {
+            renderHasilTable();
+          }
+          showNotif(
+            filtered.length + " record dihapus dari pratinjau JSON.",
+            "success",
+            3000,
+          );
+          return;
+        }
+
+        showNotif(
+          "Sedang menghapus " + filtered.length + " record dari database...",
+          "warning",
+          0,
+        );
+
+        try {
+          var deletedCount = 0;
+          for (var i = 0; i < filtered.length; i++) {
+            var item = filtered[i];
+            var q = db.from("hasil").delete();
+            if (item.id !== undefined && item.id !== null) {
+              q = q.eq("id", item.id);
+            } else {
+              q = q
+                .eq("username", item.username)
+                .eq("kode_ujian", item.kode_ujian);
+            }
+            const { error } = await q;
+            if (!error) deletedCount++;
+          }
+
+          showNotif(
+            deletedCount + " record hasil ujian berhasil dihapus permanen.",
+            "success",
+            4000,
+          );
+          await loadHasilFromSupabase();
+        } catch (err) {
+          showNotif("Gagal menghapus massal: " + err.message, "error", 5000);
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", function () {
+        loadHasilFromSupabase();
+      });
+    </script>
+  </body>
+</html>
