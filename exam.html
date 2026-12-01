@@ -1373,7 +1373,7 @@
       function startForceStopMonitor() {
         if (forceStopPollTimer) clearInterval(forceStopPollTimer);
         pollForceStopOnce();
-        forceStopPollTimer = setInterval(pollForceStopOnce, 45000);
+        forceStopPollTimer = setInterval(pollForceStopOnce, 5000);
       }
 
       function executeForceStopOnClient(reasonMsg) {
