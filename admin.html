@@ -1,450 +1,620 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Manajemen Akun Admin & Guru - CBT</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-</head>
-<body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
-
-  <!-- ==================== MODAL LOGIN ADMIN ==================== -->
-  <div id="authGate" class="min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 p-7">
-      <div class="text-center mb-6">
-        <div class="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-md">
-          <i class="fa-solid fa-user-shield text-2xl"></i>
-        </div>
-        <h1 class="text-xl font-extrabold text-slate-900">Manajemen Admin & Guru</h1>
-        <p class="text-xs text-slate-500 mt-1">Masuk menggunakan akun Administrator untuk mengelola data <code>admin_guru</code></p>
-      </div>
-
-      <div id="authNotif" class="hidden"></div>
-
-      <form onsubmit="handleAdminGateLogin(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Username Admin</label>
-          <input type="text" id="gateUser" required placeholder="Masukkan username admin"
-            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
-          <input type="password" id="gatePass" required placeholder="Masukkan password"
-            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-        <button type="submit" id="btnGateLogin"
-          class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm shadow transition">
-          Masuk ke Panel
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- ==================== HALAMAN UTAMA CRUD ADMIN_GURU ==================== -->
-  <div id="mainPanel" class="hidden max-w-6xl mx-auto p-4 md:p-6 space-y-6">
-    <!-- Header -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-wrap justify-between items-center gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 bg-indigo-600 text-white rounded-xl flex items-center justify-center shadow">
-          <i class="fa-solid fa-users-gear text-lg"></i>
-        </div>
-        <div>
-          <h1 class="text-lg font-extrabold text-slate-900">Kelola Akun Admin & Guru</h1>
-          <p class="text-xs text-slate-500">Tabel Supabase: <code class="font-mono text-indigo-600 font-semibold">admin_guru</code> • Login sebagai: <strong id="loggedAdminName">-</strong></p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="loadAdminGuruList()"
-          class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition">
-          <i class="fa-solid fa-rotate mr-1"></i> Muat Ulang
-        </button>
-        <button type="button" onclick="logoutGate()"
-          class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3.5 py-2 rounded-xl text-xs font-bold transition">
-          <i class="fa-solid fa-right-from-bracket mr-1"></i> Keluar
-        </button>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- FORM TAMBAH / EDIT (4 KOLOM) -->
-      <div class="lg:col-span-4">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sticky top-4">
-          <div class="flex justify-between items-center border-b pb-3 mb-4">
-            <h2 id="formTitle" class="font-extrabold text-slate-900 text-sm">
-              <i class="fa-solid fa-user-plus text-indigo-600 mr-1.5"></i> Tambah Akun Baru
-            </h2>
-            <button type="button" id="btnBatalEdit" onclick="resetForm()"
-              class="hidden text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded-lg font-bold">
-              Batal
-            </button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+  </head>
+  <body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
+    <!-- ==================== MODAL LOGIN ADMIN ==================== -->
+    <div
+      id="authGate"
+      class="min-h-screen flex items-center justify-center p-4"
+    >
+      <div
+        class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 p-7"
+      >
+        <div class="text-center mb-6">
+          <div
+            class="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-md"
+          >
+            <i class="fa-solid fa-user-shield text-2xl"></i>
           </div>
+          <h1 class="text-xl font-extrabold text-slate-900">
+            Manajemen Admin & Guru
+          </h1>
+          <p class="text-xs text-slate-500 mt-1">
+            Masuk menggunakan akun Administrator untuk mengelola data
+            <code>admin_guru</code>
+          </p>
+        </div>
 
-          <div id="formNotif" class="hidden"></div>
+        <div id="authNotif" class="hidden"></div>
 
-          <form id="formAdminGuru" onsubmit="submitAdminGuru(event)" class="space-y-3.5 text-xs">
-            <input type="hidden" id="editOriginalUsername" value="" />
+        <form onsubmit="handleAdminGateLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"
+              >Username Admin</label
+            >
+            <input
+              type="text"
+              id="gateUser"
+              required
+              placeholder="Masukkan username admin"
+              class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"
+              >Password</label
+            >
+            <input
+              type="password"
+              id="gatePass"
+              required
+              placeholder="Masukkan password"
+              class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <button
+            type="submit"
+            id="btnGateLogin"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm shadow transition"
+          >
+            Masuk ke Panel
+          </button>
+        </form>
+      </div>
+    </div>
 
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Username <span class="text-rose-500">*</span></label>
-              <input type="text" id="fUsername" required placeholder="Contoh: guru_mtk01"
-                class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+    <!-- ==================== HALAMAN UTAMA CRUD ADMIN_GURU ==================== -->
+    <div id="mainPanel" class="hidden max-w-6xl mx-auto p-4 md:p-6 space-y-6">
+      <!-- Header -->
+      <div
+        class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-wrap justify-between items-center gap-4"
+      >
+        <div class="flex items-center gap-3">
+          <div
+            class="w-11 h-11 bg-indigo-600 text-white rounded-xl flex items-center justify-center shadow"
+          >
+            <i class="fa-solid fa-users-gear text-lg"></i>
+          </div>
+          <div>
+            <h1 class="text-lg font-extrabold text-slate-900">
+              Kelola Akun Admin & Guru
+            </h1>
+            <p class="text-xs text-slate-500">
+              Tabel Supabase:
+              <code class="font-mono text-indigo-600 font-semibold"
+                >admin_guru</code
+              >
+              • Login sebagai: <strong id="loggedAdminName">-</strong>
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="loadAdminGuruList()"
+            class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition"
+          >
+            <i class="fa-solid fa-rotate mr-1"></i> Muat Ulang
+          </button>
+          <button
+            type="button"
+            onclick="logoutGate()"
+            class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3.5 py-2 rounded-xl text-xs font-bold transition"
+          >
+            <i class="fa-solid fa-right-from-bracket mr-1"></i> Keluar
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- FORM TAMBAH / EDIT (4 KOLOM) -->
+        <div class="lg:col-span-4">
+          <div
+            class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sticky top-4"
+          >
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+              <h2 id="formTitle" class="font-extrabold text-slate-900 text-sm">
+                <i class="fa-solid fa-user-plus text-indigo-600 mr-1.5"></i>
+                Tambah Akun Baru
+              </h2>
+              <button
+                type="button"
+                id="btnBatalEdit"
+                onclick="resetForm()"
+                class="hidden text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded-lg font-bold"
+              >
+                Batal
+              </button>
             </div>
 
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Password <span class="text-rose-500">*</span></label>
-              <div class="relative">
-                <input type="text" id="fPassword" required placeholder="Masukkan password login"
-                  class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-              </div>
-            </div>
+            <div id="formNotif" class="hidden"></div>
 
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Nama Lengkap & Gelar <span class="text-rose-500">*</span></label>
-              <input type="text" id="fNama" required placeholder="Contoh: Budi Santoso, S.Pd."
-                class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
+            <form
+              id="formAdminGuru"
+              onsubmit="submitAdminGuru(event)"
+              class="space-y-3.5 text-xs"
+            >
+              <input type="hidden" id="editOriginalUsername" value="" />
 
-            <div class="grid grid-cols-2 gap-2.5">
               <div>
-                <label class="block font-bold text-slate-700 mb-1">Role <span class="text-rose-500">*</span></label>
-                <select id="fRole" onchange="onRoleSelectChange()"
-                  class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                  <option value="guru">Guru</option>
+                <label class="block font-bold text-slate-700 mb-1"
+                  >Username <span class="text-rose-500">*</span></label
+                >
+                <input
+                  type="text"
+                  id="fUsername"
+                  required
+                  placeholder="Contoh: guru_mtk01"
+                  class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1"
+                  >Password <span class="text-rose-500">*</span></label
+                >
+                <div class="relative">
+                  <input
+                    type="text"
+                    id="fPassword"
+                    required
+                    placeholder="Masukkan password login"
+                    class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1"
+                  >Nama Lengkap & Gelar
+                  <span class="text-rose-500">*</span></label
+                >
+                <input
+                  type="text"
+                  id="fNama"
+                  required
+                  placeholder="Contoh: Budi Santoso, S.Pd."
+                  class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1"
+                    >Role <span class="text-rose-500">*</span></label
+                  >
+                  <select
+                    id="fRole"
+                    onchange="onRoleSelectChange()"
+                    class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="guru">Guru</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1"
+                    >Izin Masuk</label
+                  >
+                  <select
+                    id="fIzinMasuk"
+                    class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="Y">Aktif (Y)</option>
+                    <option value="N">Nonaktif (N)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="mapelFieldGroup">
+                <label class="block font-bold text-slate-700 mb-1"
+                  >Mata Pelajaran
+                  <span id="mapelRequiredMark" class="text-rose-500"
+                    >*</span
+                  ></label
+                >
+                <select
+                  id="fMapel"
+                  class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="">-- Pilih Mata Pelajaran --</option>
+                </select>
+                <p id="mapelHint" class="text-[11px] text-slate-400 mt-1">
+                  Wajib diisi jika role adalah Guru.
+                </p>
+              </div>
+
+              <button
+                type="submit"
+                id="btnSubmitForm"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs shadow transition mt-2"
+              >
+                <i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Akun
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- TABEL DAFTAR ADMIN & GURU (8 KOLOM) -->
+        <div class="lg:col-span-8">
+          <div
+            class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4"
+          >
+            <div
+              class="flex flex-wrap justify-between items-center gap-3 border-b pb-3"
+            >
+              <div class="flex items-center gap-2">
+                <h2 class="font-extrabold text-slate-900 text-sm">
+                  Daftar Akun Terdaftar
+                </h2>
+                <span
+                  id="totalBadge"
+                  class="bg-indigo-100 text-indigo-700 text-xs font-extrabold px-2.5 py-0.5 rounded-full"
+                  >0</span
+                >
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <select
+                  id="filterRole"
+                  onchange="renderTable()"
+                  class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold bg-white"
+                >
+                  <option value="">Semua Role</option>
                   <option value="admin">Admin</option>
+                  <option value="guru">Guru</option>
                 </select>
-              </div>
-
-              <div>
-                <label class="block font-bold text-slate-700 mb-1">Izin Masuk</label>
-                <select id="fIzinMasuk"
-                  class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                  <option value="Y">Aktif (Y)</option>
-                  <option value="N">Nonaktif (N)</option>
-                </select>
+                <input
+                  type="text"
+                  id="searchInput"
+                  oninput="renderTable()"
+                  placeholder="Cari nama / username / mapel..."
+                  class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs w-52 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
               </div>
             </div>
 
-            <div id="mapelFieldGroup">
-              <label class="block font-bold text-slate-700 mb-1">Mata Pelajaran <span id="mapelRequiredMark" class="text-rose-500">*</span></label>
-              <select id="fMapel"
-                class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="">-- Pilih Mata Pelajaran --</option>
-              </select>
-              <p id="mapelHint" class="text-[11px] text-slate-400 mt-1">Wajib diisi jika role adalah Guru.</p>
+            <div id="tableNotif" class="hidden"></div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr
+                    class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px]"
+                  >
+                    <th class="p-3">Username</th>
+                    <th class="p-3">Nama</th>
+                    <th class="p-3">Role</th>
+                    <th class="p-3">Mata Pelajaran</th>
+                    <th class="p-3">Password</th>
+                    <th class="p-3">Izin</th>
+                    <th class="p-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBody">
+                  <tr>
+                    <td colspan="7" class="p-6 text-center text-slate-400">
+                      Memuat data...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-
-            <button type="submit" id="btnSubmitForm"
-              class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs shadow transition mt-2">
-              <i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Akun
-            </button>
-          </form>
-        </div>
-      </div>
-
-      <!-- TABEL DAFTAR ADMIN & GURU (8 KOLOM) -->
-      <div class="lg:col-span-8">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-          <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
-            <div class="flex items-center gap-2">
-              <h2 class="font-extrabold text-slate-900 text-sm">Daftar Akun Terdaftar</h2>
-              <span id="totalBadge" class="bg-indigo-100 text-indigo-700 text-xs font-extrabold px-2.5 py-0.5 rounded-full">0</span>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <select id="filterRole" onchange="renderTable()"
-                class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold bg-white">
-                <option value="">Semua Role</option>
-                <option value="admin">Admin</option>
-                <option value="guru">Guru</option>
-              </select>
-              <input type="text" id="searchInput" oninput="renderTable()" placeholder="Cari nama / username / mapel..."
-                class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs w-52 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-          </div>
-
-          <div id="tableNotif" class="hidden"></div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px]">
-                  <th class="p-3">Username</th>
-                  <th class="p-3">Nama</th>
-                  <th class="p-3">Role</th>
-                  <th class="p-3">Mata Pelajaran</th>
-                  <th class="p-3">Password</th>
-                  <th class="p-3">Izin</th>
-                  <th class="p-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="tableBody">
-                <tr>
-                  <td colspan="7" class="p-6 text-center text-slate-400">Memuat data...</td>
-                </tr>
-              </tbody>
-            </table>
           </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <script>
-    // ==========================================
-    // KONFIGURASI SUPABASE (SAMA DENGAN INDEX.HTML)
-    // ==========================================
-    const SUPABASE_URL = "https://eflerjqcninpreghkren.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_907ndy6WF-8GbgsXPKnJ8w_ROSAeeEL";
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    <script>
+      // ==========================================
+      // KONFIGURASI SUPABASE (SAMA DENGAN INDEX.HTML)
+      // ==========================================
+      const SUPABASE_URL = "https://eflerjqcninpreghkren.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_907ndy6WF-8GbgsXPKnJ8w_ROSAeeEL";
+      const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const DAFTAR_MAPEL_BAKU = [
-      "Pendidikan Agama Islam",
-      "Pendidikan Agama Kristen",
-      "Pendidikan Agama Hindu",
-      "Matematika",
-      "Bahasa Indonesia",
-      "Ilmu Pengetahuan Alam",
-      "Bahasa Inggris",
-      "Ilmu Pengetahuan Sosial",
-      "Pendidikan Pancasila",
-      "Pendidikan Jasmani, Olahraga, dan Kesehatan",
-      "Teknologi Informasi dan Komunikasi",
-      "Prakarya",
-      "Seni Tari",
-      "Bimbingan Konseling",
-      "Bahasa Tolaki",
-    ];
+      const DAFTAR_MAPEL_BAKU = [
+        "Pendidikan Agama Islam",
+        "Pendidikan Agama Kristen",
+        "Pendidikan Agama Hindu",
+        "Matematika",
+        "Bahasa Indonesia",
+        "Ilmu Pengetahuan Alam",
+        "Bahasa Inggris",
+        "Ilmu Pengetahuan Sosial",
+        "Pendidikan Pancasila",
+        "Pendidikan Jasmani, Olahraga, dan Kesehatan",
+        "Teknologi Informasi dan Komunikasi",
+        "Prakarya",
+        "Seni Tari",
+        "Bimbingan Konseling",
+        "Bahasa Tolaki",
+      ];
 
-    let adminGuruList = [];
-    let pendingDeleteUsername = null;
-    let currentAdminSession = null;
+      let adminGuruList = [];
+      let pendingDeleteUsername = null;
+      let currentAdminSession = null;
 
-    // ==========================================
-    // HELPER NOTIFIKASI & DROPDOWN MAPEL
-    // ==========================================
-    function showNotif(elId, msg, type, autoHideMs) {
-      const el = document.getElementById(elId);
-      if (!el) return;
-      el.className = "p-2.5 rounded-xl text-xs font-semibold text-center mb-3";
-      if (type === "success") {
-        el.classList.add("bg-emerald-50", "border", "border-emerald-200", "text-emerald-700");
-      } else if (type === "warning") {
-        el.classList.add("bg-amber-50", "border", "border-amber-200", "text-amber-800");
-      } else {
-        el.classList.add("bg-rose-50", "border", "border-rose-200", "text-rose-700");
-      }
-      el.innerText = msg;
-      el.classList.remove("hidden");
-
-      if (autoHideMs && autoHideMs > 0) {
-        setTimeout(() => el.classList.add("hidden"), autoHideMs);
-      }
-    }
-
-    function hideNotif(elId) {
-      const el = document.getElementById(elId);
-      if (el) el.classList.add("hidden");
-    }
-
-    function populateMapelSelect(extraMapel) {
-      const sel = document.getElementById("fMapel");
-      const currentVal = sel.value;
-      const list = DAFTAR_MAPEL_BAKU.slice();
-
-      [extraMapel, currentVal].forEach((m) => {
-        if (m && m.trim() !== "") {
-          const exists = list.some((x) => x.toLowerCase() === m.trim().toLowerCase());
-          if (!exists) list.unshift(m.trim());
+      // ==========================================
+      // HELPER NOTIFIKASI & DROPDOWN MAPEL
+      // ==========================================
+      function showNotif(elId, msg, type, autoHideMs) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.className =
+          "p-2.5 rounded-xl text-xs font-semibold text-center mb-3";
+        if (type === "success") {
+          el.classList.add(
+            "bg-emerald-50",
+            "border",
+            "border-emerald-200",
+            "text-emerald-700",
+          );
+        } else if (type === "warning") {
+          el.classList.add(
+            "bg-amber-50",
+            "border",
+            "border-amber-200",
+            "text-amber-800",
+          );
+        } else {
+          el.classList.add(
+            "bg-rose-50",
+            "border",
+            "border-rose-200",
+            "text-rose-700",
+          );
         }
-      });
+        el.innerText = msg;
+        el.classList.remove("hidden");
 
-      let html = '<option value="">-- Pilih Mata Pelajaran --</option>';
-      list.forEach((m) => {
-        html += `<option value="${m}">${m}</option>`;
-      });
-      sel.innerHTML = html;
-      if (currentVal) sel.value = currentVal;
-    }
-
-    function onRoleSelectChange() {
-      const role = document.getElementById("fRole").value;
-      const mapelSel = document.getElementById("fMapel");
-      const reqMark = document.getElementById("mapelRequiredMark");
-      const hint = document.getElementById("mapelHint");
-
-      if (role === "admin") {
-        mapelSel.value = "";
-        mapelSel.disabled = true;
-        mapelSel.classList.add("bg-slate-100", "text-slate-400", "cursor-not-allowed");
-        reqMark.classList.add("hidden");
-        hint.innerText = "Role Admin tidak terikat pada mata pelajaran tertentu.";
-      } else {
-        mapelSel.disabled = false;
-        mapelSel.classList.remove("bg-slate-100", "text-slate-400", "cursor-not-allowed");
-        reqMark.classList.remove("hidden");
-        hint.innerText = "Wajib diisi jika role adalah Guru.";
+        if (autoHideMs && autoHideMs > 0) {
+          setTimeout(() => el.classList.add("hidden"), autoHideMs);
+        }
       }
-    }
 
-    // ==========================================
-    // OTENTIKASI GERBANG ADMIN
-    // ==========================================
-    async function handleAdminGateLogin(e) {
-      e.preventDefault();
-      hideNotif("authNotif");
-      const u = document.getElementById("gateUser").value.trim();
-      const p = document.getElementById("gatePass").value.trim();
-      const btn = document.getElementById("btnGateLogin");
+      function hideNotif(elId) {
+        const el = document.getElementById(elId);
+        if (el) el.classList.add("hidden");
+      }
 
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Memverifikasi...';
+      function populateMapelSelect(extraMapel) {
+        const sel = document.getElementById("fMapel");
+        const currentVal = sel.value;
+        const list = DAFTAR_MAPEL_BAKU.slice();
 
-      try {
-        const { data: rows, error } = await db
+        [extraMapel, currentVal].forEach((m) => {
+          if (m && m.trim() !== "") {
+            const exists = list.some(
+              (x) => x.toLowerCase() === m.trim().toLowerCase(),
+            );
+            if (!exists) list.unshift(m.trim());
+          }
+        });
+
+        let html = '<option value="">-- Pilih Mata Pelajaran --</option>';
+        list.forEach((m) => {
+          html += `<option value="${m}">${m}</option>`;
+        });
+        sel.innerHTML = html;
+        if (currentVal) sel.value = currentVal;
+      }
+
+      function onRoleSelectChange() {
+        const role = document.getElementById("fRole").value;
+        const mapelSel = document.getElementById("fMapel");
+        const reqMark = document.getElementById("mapelRequiredMark");
+        const hint = document.getElementById("mapelHint");
+
+        if (role === "admin") {
+          mapelSel.value = "";
+          mapelSel.disabled = true;
+          mapelSel.classList.add(
+            "bg-slate-100",
+            "text-slate-400",
+            "cursor-not-allowed",
+          );
+          reqMark.classList.add("hidden");
+          hint.innerText =
+            "Role Admin tidak terikat pada mata pelajaran tertentu.";
+        } else {
+          mapelSel.disabled = false;
+          mapelSel.classList.remove(
+            "bg-slate-100",
+            "text-slate-400",
+            "cursor-not-allowed",
+          );
+          reqMark.classList.remove("hidden");
+          hint.innerText = "Wajib diisi jika role adalah Guru.";
+        }
+      }
+
+      // ==========================================
+      // OTENTIKASI GERBANG ADMIN
+      // ==========================================
+      async function handleAdminGateLogin(e) {
+        e.preventDefault();
+        hideNotif("authNotif");
+        const u = document.getElementById("gateUser").value.trim();
+        const p = document.getElementById("gatePass").value.trim();
+        const btn = document.getElementById("btnGateLogin");
+
+        btn.disabled = true;
+        btn.innerHTML =
+          '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Memverifikasi...';
+
+        try {
+          const { data: rows, error } = await db
+            .from("admin_guru")
+            .select("*")
+            .ilike("username", u)
+            .limit(1);
+
+          btn.disabled = false;
+          btn.innerHTML = "Masuk ke Panel";
+
+          if (error) {
+            showNotif("authNotif", "Error Database: " + error.message, "error");
+            return;
+          }
+          if (!rows || rows.length === 0) {
+            showNotif("authNotif", "Username tidak ditemukan!", "error");
+            return;
+          }
+
+          const adm = rows[0];
+          if ((adm.password || "").toString().trim() !== p) {
+            showNotif("authNotif", "Password salah!", "error");
+            return;
+          }
+          if ((adm.role || "").toString().trim().toLowerCase() !== "admin") {
+            showNotif(
+              "authNotif",
+              "Akses ditolak! Halaman ini khusus untuk role Admin.",
+              "error",
+            );
+            return;
+          }
+          if ((adm.izin_masuk || "Y").toString().trim().toUpperCase() !== "Y") {
+            showNotif(
+              "authNotif",
+              "Akun Admin Anda sedang dinonaktifkan.",
+              "error",
+            );
+            return;
+          }
+
+          currentAdminSession = { username: adm.username, nama: adm.nama };
+          sessionStorage.setItem(
+            "cbt_crud_adminguru",
+            JSON.stringify(currentAdminSession),
+          );
+          openMainPanel();
+        } catch (err) {
+          btn.disabled = false;
+          btn.innerHTML = "Masuk ke Panel";
+          showNotif("authNotif", "Kesalahan koneksi: " + err.message, "error");
+        }
+      }
+
+      function openMainPanel() {
+        document.getElementById("authGate").classList.add("hidden");
+        document.getElementById("mainPanel").classList.remove("hidden");
+        document.getElementById("loggedAdminName").innerText =
+          currentAdminSession.nama;
+        populateMapelSelect();
+        onRoleSelectChange();
+        loadAdminGuruList();
+      }
+
+      function logoutGate() {
+        sessionStorage.removeItem("cbt_crud_adminguru");
+        currentAdminSession = null;
+        document.getElementById("mainPanel").classList.add("hidden");
+        document.getElementById("authGate").classList.remove("hidden");
+        document.getElementById("gatePass").value = "";
+      }
+
+      // ==========================================
+      // CRUD OPERATIONS (READ, CREATE, UPDATE, DELETE)
+      // ==========================================
+      async function loadAdminGuruList() {
+        const tbody = document.getElementById("tableBody");
+        tbody.innerHTML =
+          '<tr><td colspan="7" class="p-6 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Memuat data admin & guru...</td></tr>';
+
+        const { data, error } = await db
           .from("admin_guru")
           .select("*")
-          .ilike("username", u)
-          .limit(1);
-
-        btn.disabled = false;
-        btn.innerHTML = "Masuk ke Panel";
+          .order("role", { ascending: true })
+          .order("nama", { ascending: true });
 
         if (error) {
-          showNotif("authNotif", "Error Database: " + error.message, "error");
-          return;
-        }
-        if (!rows || rows.length === 0) {
-          showNotif("authNotif", "Username tidak ditemukan!", "error");
+          tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-rose-600 font-semibold">Gagal memuat data: ${error.message}</td></tr>`;
           return;
         }
 
-        const adm = rows[0];
-        if ((adm.password || "").toString().trim() !== p) {
-          showNotif("authNotif", "Password salah!", "error");
-          return;
-        }
-        if ((adm.role || "").toString().trim().toLowerCase() !== "admin") {
-          showNotif("authNotif", "Akses ditolak! Halaman ini khusus untuk role Admin.", "error");
-          return;
-        }
-        if ((adm.izin_masuk || "Y").toString().trim().toUpperCase() !== "Y") {
-          showNotif("authNotif", "Akun Admin Anda sedang dinonaktifkan.", "error");
-          return;
-        }
-
-        currentAdminSession = { username: adm.username, nama: adm.nama };
-        sessionStorage.setItem("cbt_crud_adminguru", JSON.stringify(currentAdminSession));
-        openMainPanel();
-      } catch (err) {
-        btn.disabled = false;
-        btn.innerHTML = "Masuk ke Panel";
-        showNotif("authNotif", "Kesalahan koneksi: " + err.message, "error");
-      }
-    }
-
-    function openMainPanel() {
-      document.getElementById("authGate").classList.add("hidden");
-      document.getElementById("mainPanel").classList.remove("hidden");
-      document.getElementById("loggedAdminName").innerText = currentAdminSession.nama;
-      populateMapelSelect();
-      onRoleSelectChange();
-      loadAdminGuruList();
-    }
-
-    function logoutGate() {
-      sessionStorage.removeItem("cbt_crud_adminguru");
-      currentAdminSession = null;
-      document.getElementById("mainPanel").classList.add("hidden");
-      document.getElementById("authGate").classList.remove("hidden");
-      document.getElementById("gatePass").value = "";
-    }
-
-    // ==========================================
-    // CRUD OPERATIONS (READ, CREATE, UPDATE, DELETE)
-    // ==========================================
-    async function loadAdminGuruList() {
-      const tbody = document.getElementById("tableBody");
-      tbody.innerHTML =
-        '<tr><td colspan="7" class="p-6 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Memuat data admin & guru...</td></tr>';
-
-      const { data, error } = await db
-        .from("admin_guru")
-        .select("*")
-        .order("role", { ascending: true })
-        .order("nama", { ascending: true });
-
-      if (error) {
-        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-rose-600 font-semibold">Gagal memuat data: ${error.message}</td></tr>`;
-        return;
+        adminGuruList = data || [];
+        adminGuruList.forEach((item) => {
+          if (item.mapel) populateMapelSelect(item.mapel);
+        });
+        renderTable();
       }
 
-      adminGuruList = data || [];
-      adminGuruList.forEach((item) => {
-        if (item.mapel) populateMapelSelect(item.mapel);
-      });
-      renderTable();
-    }
+      function renderTable() {
+        const tbody = document.getElementById("tableBody");
+        const filterRole = document
+          .getElementById("filterRole")
+          .value.toLowerCase();
+        const keyword = document
+          .getElementById("searchInput")
+          .value.toLowerCase()
+          .trim();
 
-    function renderTable() {
-      const tbody = document.getElementById("tableBody");
-      const filterRole = document.getElementById("filterRole").value.toLowerCase();
-      const keyword = document.getElementById("searchInput").value.toLowerCase().trim();
+        const filtered = adminGuruList.filter((row) => {
+          const rRole = (row.role || "").toLowerCase();
+          const matchRole = !filterRole || rRole === filterRole;
+          const matchKey =
+            !keyword ||
+            (row.username || "").toLowerCase().includes(keyword) ||
+            (row.nama || "").toLowerCase().includes(keyword) ||
+            (row.mapel || "").toLowerCase().includes(keyword);
+          return matchRole && matchKey;
+        });
 
-      const filtered = adminGuruList.filter((row) => {
-        const rRole = (row.role || "").toLowerCase();
-        const matchRole = !filterRole || rRole === filterRole;
-        const matchKey =
-          !keyword ||
-          (row.username || "").toLowerCase().includes(keyword) ||
-          (row.nama || "").toLowerCase().includes(keyword) ||
-          (row.mapel || "").toLowerCase().includes(keyword);
-        return matchRole && matchKey;
-      });
+        document.getElementById("totalBadge").innerText = filtered.length;
 
-      document.getElementById("totalBadge").innerText = filtered.length;
+        if (filtered.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="7" class="p-6 text-center text-slate-400">Tidak ada data yang cocok.</td></tr>';
+          return;
+        }
 
-      if (filtered.length === 0) {
-        tbody.innerHTML =
-          '<tr><td colspan="7" class="p-6 text-center text-slate-400">Tidak ada data yang cocok.</td></tr>';
-        return;
-      }
+        let html = "";
+        filtered.forEach((row) => {
+          const isAdmin = (row.role || "").toLowerCase() === "admin";
+          const isAktif = (row.izin_masuk || "Y").toUpperCase() === "Y";
+          const isConfirmingDel = pendingDeleteUsername === row.username;
 
-      let html = "";
-      filtered.forEach((row) => {
-        const isAdmin = (row.role || "").toLowerCase() === "admin";
-        const isAktif = (row.izin_masuk || "Y").toUpperCase() === "Y";
-        const isConfirmingDel = pendingDeleteUsername === row.username;
+          const roleBadge = isAdmin
+            ? '<span class="bg-slate-800 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase">Admin</span>'
+            : '<span class="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded uppercase">Guru</span>';
 
-        const roleBadge = isAdmin
-          ? '<span class="bg-slate-800 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase">Admin</span>'
-          : '<span class="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded uppercase">Guru</span>';
+          const izinBadge = isAktif
+            ? '<span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded">Y (Aktif)</span>'
+            : '<span class="bg-rose-100 text-rose-700 text-[10px] font-bold px-2 py-0.5 rounded">N (Nonaktif)</span>';
 
-        const izinBadge = isAktif
-          ? '<span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded">Y (Aktif)</span>'
-          : '<span class="bg-rose-100 text-rose-700 text-[10px] font-bold px-2 py-0.5 rounded">N (Nonaktif)</span>';
+          const safeUser = (row.username || "").replace(/'/g, "\'");
 
-        const safeUser = (row.username || "").replace(/'/g, "\'");
-
-        let delBtns = "";
-        if (isConfirmingDel) {
-          delBtns = `
+          let delBtns = "";
+          if (isConfirmingDel) {
+            delBtns = `
             <button type="button" onclick="eksekusiHapus('${safeUser}')"
               class="bg-rose-700 hover:bg-rose-800 text-white px-2.5 py-1 rounded-lg font-bold">Yakin Hapus?</button>
             <button type="button" onclick="batalHapus()"
               class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2 py-1 rounded-lg font-bold">Batal</button>
           `;
-        } else {
-          delBtns = `
+          } else {
+            delBtns = `
             <button type="button" onclick="konfirmasiHapus('${safeUser}')" title="Hapus Akun"
               class="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 px-2.5 py-1 rounded-lg font-bold">
               <i class="fa-solid fa-trash"></i>
             </button>
           `;
-        }
+          }
 
-        html += `
+          html += `
           <tr class="border-b border-slate-100 hover:bg-slate-50/70 transition">
             <td class="p-3 font-mono font-bold text-slate-800">${row.username || "-"}</td>
             <td class="p-3 font-semibold text-slate-800">${row.nama || "-"}</td>
@@ -461,198 +631,276 @@
             </td>
           </tr>
         `;
-      });
+        });
 
-      tbody.innerHTML = html;
-    }
-
-    async function submitAdminGuru(e) {
-      e.preventDefault();
-      hideNotif("formNotif");
-
-      const originalUser = document.getElementById("editOriginalUsername").value.trim();
-      const username = document.getElementById("fUsername").value.trim();
-      const password = document.getElementById("fPassword").value.trim();
-      const nama = document.getElementById("fNama").value.trim();
-      const role = document.getElementById("fRole").value.trim().toLowerCase();
-      const izinMasuk = document.getElementById("fIzinMasuk").value.trim().toUpperCase();
-      const mapel = role === "guru" ? document.getElementById("fMapel").value.trim() : "";
-
-      if (!username || !password || !nama) {
-        showNotif("formNotif", "Username, Password, dan Nama wajib diisi!", "error", 4000);
-        return;
+        tbody.innerHTML = html;
       }
 
-      if (role === "guru" && !mapel) {
-        showNotif("formNotif", "Mata Pelajaran wajib dipilih untuk role Guru!", "error", 4000);
-        return;
-      }
+      async function submitAdminGuru(e) {
+        e.preventDefault();
+        hideNotif("formNotif");
 
-      const btn = document.getElementById("btnSubmitForm");
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menyimpan...';
+        const originalUser = document
+          .getElementById("editOriginalUsername")
+          .value.trim();
+        const username = document.getElementById("fUsername").value.trim();
+        const password = document.getElementById("fPassword").value.trim();
+        const nama = document.getElementById("fNama").value.trim();
+        const role = document
+          .getElementById("fRole")
+          .value.trim()
+          .toLowerCase();
+        const izinMasuk = document
+          .getElementById("fIzinMasuk")
+          .value.trim()
+          .toUpperCase();
+        const mapel =
+          role === "guru" ? document.getElementById("fMapel").value.trim() : "";
 
-      const payload = {
-        username: username,
-        password: password,
-        nama: nama,
-        role: role,
-        mapel: mapel,
-        izin_masuk: izinMasuk,
-      };
-
-      try {
-        if (originalUser) {
-          // UPDATE BARIS
-          const { error } = await db
-            .from("admin_guru")
-            .update(payload)
-            .eq("username", originalUser);
-
-          btn.disabled = false;
-          if (error) {
-            btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Perubahan';
-            showNotif("formNotif", "Gagal mengubah data: " + error.message, "error", 5000);
-            return;
-          }
-
-          resetForm();
-          showNotif("formNotif", "Data akun berhasil diperbarui!", "success", 3500);
-          loadAdminGuruList();
-        } else {
-          // CEK DUPLIKAT USERNAME SEBELUM INSERT
-          const { data: existRows } = await db
-            .from("admin_guru")
-            .select("username")
-            .ilike("username", username)
-            .limit(1);
-
-          if (existRows && existRows.length > 0) {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Akun';
-            showNotif("formNotif", `Username "${username}" sudah digunakan!`, "error", 4500);
-            return;
-          }
-
-          const { error } = await db.from("admin_guru").insert(payload);
-
-          btn.disabled = false;
-          if (error) {
-            btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Akun';
-            showNotif("formNotif", "Gagal menambah akun: " + error.message, "error", 5000);
-            return;
-          }
-
-          resetForm();
-          showNotif("formNotif", "Akun baru berhasil ditambahkan!", "success", 3500);
-          loadAdminGuruList();
+        if (!username || !password || !nama) {
+          showNotif(
+            "formNotif",
+            "Username, Password, dan Nama wajib diisi!",
+            "error",
+            4000,
+          );
+          return;
         }
-      } catch (err) {
-        btn.disabled = false;
-        btn.innerHTML = originalUser
-          ? '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Perubahan'
-          : '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Akun';
-        showNotif("formNotif", "Terjadi kesalahan: " + err.message, "error", 5000);
+
+        if (role === "guru" && !mapel) {
+          showNotif(
+            "formNotif",
+            "Mata Pelajaran wajib dipilih untuk role Guru!",
+            "error",
+            4000,
+          );
+          return;
+        }
+
+        const btn = document.getElementById("btnSubmitForm");
+        btn.disabled = true;
+        btn.innerHTML =
+          '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menyimpan...';
+
+        const payload = {
+          username: username,
+          password: password,
+          nama: nama,
+          role: role,
+          mapel: mapel,
+          izin_masuk: izinMasuk,
+        };
+
+        try {
+          if (originalUser) {
+            // UPDATE BARIS
+            const { error } = await db
+              .from("admin_guru")
+              .update(payload)
+              .eq("username", originalUser);
+
+            btn.disabled = false;
+            if (error) {
+              btn.innerHTML =
+                '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Perubahan';
+              showNotif(
+                "formNotif",
+                "Gagal mengubah data: " + error.message,
+                "error",
+                5000,
+              );
+              return;
+            }
+
+            resetForm();
+            showNotif(
+              "formNotif",
+              "Data akun berhasil diperbarui!",
+              "success",
+              3500,
+            );
+            loadAdminGuruList();
+          } else {
+            // CEK DUPLIKAT USERNAME SEBELUM INSERT
+            const { data: existRows } = await db
+              .from("admin_guru")
+              .select("username")
+              .ilike("username", username)
+              .limit(1);
+
+            if (existRows && existRows.length > 0) {
+              btn.disabled = false;
+              btn.innerHTML =
+                '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Akun';
+              showNotif(
+                "formNotif",
+                `Username "${username}" sudah digunakan!`,
+                "error",
+                4500,
+              );
+              return;
+            }
+
+            const { error } = await db.from("admin_guru").insert(payload);
+
+            btn.disabled = false;
+            if (error) {
+              btn.innerHTML =
+                '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Akun';
+              showNotif(
+                "formNotif",
+                "Gagal menambah akun: " + error.message,
+                "error",
+                5000,
+              );
+              return;
+            }
+
+            resetForm();
+            showNotif(
+              "formNotif",
+              "Akun baru berhasil ditambahkan!",
+              "success",
+              3500,
+            );
+            loadAdminGuruList();
+          }
+        } catch (err) {
+          btn.disabled = false;
+          btn.innerHTML = originalUser
+            ? '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Perubahan'
+            : '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Akun';
+          showNotif(
+            "formNotif",
+            "Terjadi kesalahan: " + err.message,
+            "error",
+            5000,
+          );
+        }
       }
-    }
 
-    function editItem(username) {
-      hideNotif("formNotif");
-      const item = adminGuruList.find((x) => x.username === username);
-      if (!item) return;
+      function editItem(username) {
+        hideNotif("formNotif");
+        const item = adminGuruList.find((x) => x.username === username);
+        if (!item) return;
 
-      if (item.mapel) populateMapelSelect(item.mapel);
+        if (item.mapel) populateMapelSelect(item.mapel);
 
-      document.getElementById("editOriginalUsername").value = item.username;
-      document.getElementById("fUsername").value = item.username;
-      document.getElementById("fPassword").value = item.password || "";
-      document.getElementById("fNama").value = item.nama || "";
-      document.getElementById("fRole").value = (item.role || "guru").toLowerCase();
-      document.getElementById("fIzinMasuk").value = (item.izin_masuk || "Y").toUpperCase();
+        document.getElementById("editOriginalUsername").value = item.username;
+        document.getElementById("fUsername").value = item.username;
+        document.getElementById("fPassword").value = item.password || "";
+        document.getElementById("fNama").value = item.nama || "";
+        document.getElementById("fRole").value = (
+          item.role || "guru"
+        ).toLowerCase();
+        document.getElementById("fIzinMasuk").value = (
+          item.izin_masuk || "Y"
+        ).toUpperCase();
 
-      onRoleSelectChange();
-      if ((item.role || "").toLowerCase() === "guru") {
-        document.getElementById("fMapel").value = item.mapel || "";
+        onRoleSelectChange();
+        if ((item.role || "").toLowerCase() === "guru") {
+          document.getElementById("fMapel").value = item.mapel || "";
+        }
+
+        document.getElementById("formTitle").innerHTML =
+          `<i class="fa-solid fa-user-pen text-amber-600 mr-1.5"></i> Edit Akun (${item.username})`;
+        const btn = document.getElementById("btnSubmitForm");
+        btn.innerHTML =
+          '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Perubahan';
+        btn.classList.remove("bg-indigo-600", "hover:bg-indigo-700");
+        btn.classList.add("bg-amber-600", "hover:bg-amber-700");
+        document.getElementById("btnBatalEdit").classList.remove("hidden");
+
+        document
+          .getElementById("formAdminGuru")
+          .scrollIntoView({ behavior: "smooth" });
       }
 
-      document.getElementById("formTitle").innerHTML =
-        `<i class="fa-solid fa-user-pen text-amber-600 mr-1.5"></i> Edit Akun (${item.username})`;
-      const btn = document.getElementById("btnSubmitForm");
-      btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Perubahan';
-      btn.classList.remove("bg-indigo-600", "hover:bg-indigo-700");
-      btn.classList.add("bg-amber-600", "hover:bg-amber-700");
-      document.getElementById("btnBatalEdit").classList.remove("hidden");
+      function resetForm() {
+        document.getElementById("formAdminGuru").reset();
+        document.getElementById("editOriginalUsername").value = "";
+        document.getElementById("fRole").value = "guru";
+        document.getElementById("fIzinMasuk").value = "Y";
+        onRoleSelectChange();
 
-      document.getElementById("formAdminGuru").scrollIntoView({ behavior: "smooth" });
-    }
+        document.getElementById("formTitle").innerHTML =
+          '<i class="fa-solid fa-user-plus text-indigo-600 mr-1.5"></i> Tambah Akun Baru';
+        const btn = document.getElementById("btnSubmitForm");
+        btn.innerHTML =
+          '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Akun';
+        btn.classList.remove("bg-amber-600", "hover:bg-amber-700");
+        btn.classList.add("bg-indigo-600", "hover:bg-indigo-700");
+        document.getElementById("btnBatalEdit").classList.add("hidden");
+      }
 
-    function resetForm() {
-      document.getElementById("formAdminGuru").reset();
-      document.getElementById("editOriginalUsername").value = "";
-      document.getElementById("fRole").value = "guru";
-      document.getElementById("fIzinMasuk").value = "Y";
-      onRoleSelectChange();
+      function konfirmasiHapus(username) {
+        pendingDeleteUsername = username;
+        renderTable();
+      }
 
-      document.getElementById("formTitle").innerHTML =
-        '<i class="fa-solid fa-user-plus text-indigo-600 mr-1.5"></i> Tambah Akun Baru';
-      const btn = document.getElementById("btnSubmitForm");
-      btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Akun';
-      btn.classList.remove("bg-amber-600", "hover:bg-amber-700");
-      btn.classList.add("bg-indigo-600", "hover:bg-indigo-700");
-      document.getElementById("btnBatalEdit").classList.add("hidden");
-    }
-
-    function konfirmasiHapus(username) {
-      pendingDeleteUsername = username;
-      renderTable();
-    }
-
-    function batalHapus() {
-      pendingDeleteUsername = null;
-      renderTable();
-    }
-
-    async function eksekusiHapus(username) {
-      if (currentAdminSession && currentAdminSession.username === username) {
+      function batalHapus() {
         pendingDeleteUsername = null;
         renderTable();
-        showNotif("tableNotif", "Anda tidak dapat menghapus akun Admin yang sedang digunakan login!", "error", 4000);
-        return;
       }
 
-      pendingDeleteUsername = null;
-      const { error } = await db
-        .from("admin_guru")
-        .delete()
-        .eq("username", username);
-
-      if (error) {
-        showNotif("tableNotif", "Gagal menghapus akun: " + error.message, "error", 4000);
-      } else {
-        if (document.getElementById("editOriginalUsername").value === username) {
-          resetForm();
+      async function eksekusiHapus(username) {
+        if (currentAdminSession && currentAdminSession.username === username) {
+          pendingDeleteUsername = null;
+          renderTable();
+          showNotif(
+            "tableNotif",
+            "Anda tidak dapat menghapus akun Admin yang sedang digunakan login!",
+            "error",
+            4000,
+          );
+          return;
         }
-        showNotif("tableNotif", `Akun "${username}" berhasil dihapus.`, "success", 3000);
-        loadAdminGuruList();
-      }
-    }
 
-    // ==========================================
-    // INIT SAAT HALAMAN DIMUAT
-    // ==========================================
-    window.addEventListener("DOMContentLoaded", () => {
-      try {
-        const saved = sessionStorage.getItem("cbt_crud_adminguru");
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && parsed.username) {
-            currentAdminSession = parsed;
-            openMainPanel();
-            return;
+        pendingDeleteUsername = null;
+        const { error } = await db
+          .from("admin_guru")
+          .delete()
+          .eq("username", username);
+
+        if (error) {
+          showNotif(
+            "tableNotif",
+            "Gagal menghapus akun: " + error.message,
+            "error",
+            4000,
+          );
+        } else {
+          if (
+            document.getElementById("editOriginalUsername").value === username
+          ) {
+            resetForm();
           }
+          showNotif(
+            "tableNotif",
+            `Akun "${username}" berhasil dihapus.`,
+            "success",
+            3000,
+          );
+          loadAdminGuruList();
         }
-      } catch (e) {}
-    });
-  </script>
-</body>
+      }
+
+      // ==========================================
+      // INIT SAAT HALAMAN DIMUAT
+      // ==========================================
+      window.addEventListener("DOMContentLoaded", () => {
+        try {
+          const saved = sessionStorage.getItem("cbt_crud_adminguru");
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && parsed.username) {
+              currentAdminSession = parsed;
+              openMainPanel();
+              return;
+            }
+          }
+        } catch (e) {}
+      });
+    </script>
+  </body>
 </html>

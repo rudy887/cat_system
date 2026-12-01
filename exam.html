@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CAT System - Portal Peserta Ujian</title>
+    <title>Exam</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link
@@ -386,6 +386,95 @@
       var lastSoalDebugInfo = "";
 
       // ==========================================
+      // HELPER KALKULASI WAKTU BERDASARKAN WAKTU MULAI SESI
+      // ==========================================
+      function hitungJadwalSesi(waktuMulaiStr, durasiMenit) {
+        var now = new Date();
+        var durasi = parseInt(durasiMenit) || 60;
+        var jamStr = (waktuMulaiStr || "").toString().trim();
+
+        // Jika waktu mulai kosong, fallback ke waktu sekarang
+        if (!jamStr) {
+          var fallbackEnd = now.getTime() + durasi * 60 * 1000;
+          return {
+            startTimeMs: now.getTime(),
+            endTimeMs: fallbackEnd,
+            sisaDetik: durasi * 60,
+            belumMulai: false,
+            sudahSelesai: false,
+            jamMulaiFormatted: "-",
+          };
+        }
+
+        // Ambil jam dan menit dari format "HH:mm" atau "HH:mm:ss"
+        var parts = jamStr.split(":");
+        var jam = parseInt(parts[0], 10);
+        var menit = parseInt(parts[1], 10);
+        var detik = parts[2] ? parseInt(parts[2], 10) : 0;
+
+        if (isNaN(jam) || isNaN(menit)) {
+          var fallbackEnd2 = now.getTime() + durasi * 60 * 1000;
+          return {
+            startTimeMs: now.getTime(),
+            endTimeMs: fallbackEnd2,
+            sisaDetik: durasi * 60,
+            belumMulai: false,
+            sudahSelesai: false,
+            jamMulaiFormatted: jamStr,
+          };
+        }
+
+        var startDate = new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate(),
+          jam,
+          menit,
+          isNaN(detik) ? 0 : detik,
+          0,
+        );
+
+        var startTimeMs = startDate.getTime();
+        var endTimeMs = startTimeMs + durasi * 60 * 1000;
+        var nowMs = now.getTime();
+
+        var jamMulaiFormatted =
+          (jam < 10 ? "0" : "") + jam + ":" + (menit < 10 ? "0" : "") + menit;
+
+        if (nowMs < startTimeMs) {
+          return {
+            startTimeMs: startTimeMs,
+            endTimeMs: endTimeMs,
+            sisaDetik: Math.floor((endTimeMs - startTimeMs) / 1000),
+            belumMulai: true,
+            sudahSelesai: false,
+            jamMulaiFormatted: jamMulaiFormatted,
+          };
+        }
+
+        var sisaDetik = Math.floor((endTimeMs - nowMs) / 1000);
+        if (sisaDetik <= 0) {
+          return {
+            startTimeMs: startTimeMs,
+            endTimeMs: endTimeMs,
+            sisaDetik: 0,
+            belumMulai: false,
+            sudahSelesai: true,
+            jamMulaiFormatted: jamMulaiFormatted,
+          };
+        }
+
+        return {
+          startTimeMs: startTimeMs,
+          endTimeMs: endTimeMs,
+          sisaDetik: sisaDetik,
+          belumMulai: false,
+          sudahSelesai: false,
+          jamMulaiFormatted: jamMulaiFormatted,
+        };
+      }
+
+      // ==========================================
       // HELPER PENYIMPANAN SESI UJIAN (ANTI-REFRESH)
       // ==========================================
       window.addEventListener("beforeunload", function () {
@@ -401,6 +490,7 @@
             : null;
           var finalEndTime =
             endTimeMs ||
+            currentExamConfig.endTimeMs ||
             existingEnd ||
             Date.now() + currentExamConfig.sisaDetik * 1000;
 
@@ -759,11 +849,10 @@
                 st &&
                 st.userData &&
                 st.userData.username.toLowerCase() ===
-                  usr.username.toLowerCase() &&
-                st.endTimeMs > Date.now()
+                  usr.username.toLowerCase()
               ) {
-                await restoreSavedSession(st);
-                return;
+                var restored = await restoreSavedSession(st);
+                if (restored) return;
               }
             } catch (e) {}
           }
@@ -911,6 +1000,7 @@
         sel.innerHTML = '<option value="">- Pilih Sesi Ujian -</option>';
         filtered.forEach(function (item) {
           var labelJenjang = item.jenjang ? " [" + item.jenjang + "]" : "";
+          var labelMulai = item.mulai ? " (Mulai " + item.mulai + ")" : "";
           sel.innerHTML +=
             '<option value="' +
             item.kode +
@@ -919,6 +1009,7 @@
             " - " +
             item.nama +
             labelJenjang +
+            labelMulai +
             "</option>";
         });
 
@@ -1114,6 +1205,38 @@
             return;
           }
 
+          // Hitung jadwal & sisa waktu berdasarkan Waktu Mulai + Durasi Sesi
+          var durasiMenit = parseInt(cfg.durasi) || 60;
+          var jadwal = hitungJadwalSesi(cfg.mulai, durasiMenit);
+
+          if (jadwal.belumMulai) {
+            btn.disabled = false;
+            btn.innerHTML = "Mulai Ujian";
+            showInlineMessage(
+              "konfirmasiError",
+              "Ujian belum dimulai. Jadwal mulai pukul " +
+                jadwal.jamMulaiFormatted +
+                " WITA.",
+              "warning",
+            );
+            return;
+          }
+
+          if (jadwal.sudahSelesai || jadwal.sisaDetik <= 0) {
+            btn.disabled = false;
+            btn.innerHTML = "Mulai Ujian";
+            showInlineMessage(
+              "konfirmasiError",
+              "Waktu sesi ujian ini sudah berakhir (Mulai " +
+                jadwal.jamMulaiFormatted +
+                ", Durasi " +
+                durasiMenit +
+                " menit).",
+              "error",
+            );
+            return;
+          }
+
           var acakSoal = (cfg.acak_soal || "N").toUpperCase() === "Y";
           var acakOpsi = (cfg.acak_opsi || "N").toUpperCase() === "Y";
           var soalLoaded = await fetchQuestionsFromSupabase(
@@ -1155,12 +1278,13 @@
             });
           }
 
-          var durasiMenit = parseInt(cfg.durasi) || 60;
           currentExamConfig = {
             kodeUjian: cfg.kode,
             namaUjian: cfg.nama,
+            mulai: cfg.mulai || "",
             durasiMenit: durasiMenit,
-            sisaDetik: durasiMenit * 60,
+            sisaDetik: jadwal.sisaDetik,
+            endTimeMs: jadwal.endTimeMs,
             acakSoal: acakSoal ? "Y" : "N",
             acakOpsi: acakOpsi ? "Y" : "N",
             tampilkanNilai: (cfg.tampilkan_nilai || "N").toUpperCase(),
@@ -1187,11 +1311,10 @@
           requestScreenWakeLock();
           renderQuestion(0);
           renderNavigator();
-          startTimer(currentExamConfig.sisaDetik);
+          startTimer(jadwal.endTimeMs);
           startForceStopMonitor();
 
-          var endTimeMs = Date.now() + currentExamConfig.sisaDetik * 1000;
-          saveStudentExamSession(endTimeMs);
+          saveStudentExamSession(jadwal.endTimeMs);
         } catch (err) {
           btn.disabled = false;
           btn.innerHTML = "Mulai Ujian";
@@ -1796,9 +1919,14 @@
         updateTokenKeluarState();
       }
 
-      function startTimer(sec) {
+      function startTimer(targetEndTimeMs) {
         if (timerInterval) clearInterval(timerInterval);
-        timerInterval = setInterval(function () {
+
+        function updateDisplay() {
+          var sec = Math.max(
+            0,
+            Math.floor((targetEndTimeMs - Date.now()) / 1000),
+          );
           var h = Math.floor(sec / 3600),
             m = Math.floor((sec % 3600) / 60),
             s = sec % 60;
@@ -1811,11 +1939,15 @@
             ":" +
             (s < 10 ? "0" : "") +
             s;
-          if (--sec < 0) {
+
+          if (sec <= 0) {
             clearInterval(timerInterval);
             autoSubmitTimeUp();
           }
-        }, 1000);
+        }
+
+        updateDisplay();
+        timerInterval = setInterval(updateDisplay, 1000);
       }
 
       // ================= 3. SELESAI UJIAN & HITUNG NILAI =================
@@ -2084,7 +2216,7 @@
 
         const { data: cRows } = await db
           .from("ujian_config")
-          .select("status")
+          .select("status, mulai, durasi")
           .eq("kode", st.examConfig.kodeUjian)
           .limit(1);
 
@@ -2097,11 +2229,24 @@
           cfgDb &&
           isStatusAktif(cfgDb.status)
         ) {
-          var sisaDetikBaru = Math.floor((st.endTimeMs - Date.now()) / 1000);
-          if (sisaDetikBaru > 0) {
+          // Hitung ulang sisa waktu dari waktu mulai & durasi sesi terbaru di database
+          var durasiTerbaru =
+            parseInt(cfgDb.durasi) || st.examConfig.durasiMenit || 60;
+          var mulaiTerbaru = cfgDb.mulai || st.examConfig.mulai || "";
+          var jadwal = hitungJadwalSesi(mulaiTerbaru, durasiTerbaru);
+
+          if (
+            !jadwal.belumMulai &&
+            !jadwal.sudahSelesai &&
+            jadwal.sisaDetik > 0
+          ) {
             currentUserData = st.userData;
             currentExamConfig = st.examConfig;
-            currentExamConfig.sisaDetik = sisaDetikBaru;
+            currentExamConfig.mulai = mulaiTerbaru;
+            currentExamConfig.durasiMenit = durasiTerbaru;
+            currentExamConfig.sisaDetik = jadwal.sisaDetik;
+            currentExamConfig.endTimeMs = jadwal.endTimeMs;
+
             listSoal = st.listSoal;
             jawabanSiswa = st.jawabanSiswa || {};
             currentIndex = st.currentIndex || 0;
@@ -2125,8 +2270,9 @@
             requestScreenWakeLock();
             renderQuestion(currentIndex);
             renderNavigator();
-            startTimer(sisaDetikBaru);
+            startTimer(jadwal.endTimeMs);
             startForceStopMonitor();
+            saveStudentExamSession(jadwal.endTimeMs);
             return true;
           }
         }

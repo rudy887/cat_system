@@ -1,184 +1,247 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Token Sesi Aktif - CBT</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-</head>
-<body class="bg-slate-100 text-slate-800 min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden font-sans flex flex-col">
-
-  <!-- ==================== LAYAR UTAMA TOKEN SESI AKTIF (PUBLIC) ==================== -->
-  <div class="flex-1 flex flex-col justify-between max-w-7xl w-full mx-auto p-3 sm:p-4 lg:p-5 gap-3 lg:gap-4 min-h-0">
-    
-    <!-- Top Bar -->
-    <header class="shrink-0 bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 lg:px-5 lg:py-3.5 flex flex-wrap justify-between items-center gap-3">
-      <div class="flex items-center gap-2.5 sm:gap-3">
-        <div class="w-9 h-9 sm:w-10 sm:h-10 bg-indigo-600 text-white rounded-xl flex items-center justify-center shadow shrink-0">
-          <i class="fa-solid fa-shield-halved text-base sm:text-lg"></i>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Token</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+  </head>
+  <body
+    class="bg-slate-100 text-slate-800 min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden font-sans flex flex-col"
+  >
+    <!-- ==================== LAYAR UTAMA TOKEN SESI AKTIF (PUBLIC) ==================== -->
+    <div
+      class="flex-1 flex flex-col justify-between max-w-7xl w-full mx-auto p-3 sm:p-4 lg:p-5 gap-3 lg:gap-4 min-h-0"
+    >
+      <!-- Top Bar -->
+      <header
+        class="shrink-0 bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 lg:px-5 lg:py-3.5 flex flex-wrap justify-between items-center gap-3"
+      >
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <div
+            class="w-9 h-9 sm:w-10 sm:h-10 bg-indigo-600 text-white rounded-xl flex items-center justify-center shadow shrink-0"
+          >
+            <i class="fa-solid fa-shield-halved text-base sm:text-lg"></i>
+          </div>
+          <div>
+            <h1
+              class="text-sm sm:text-base lg:text-lg font-extrabold text-slate-900 leading-tight"
+            >
+              Token Ujian / Sesi Aktif
+            </h1>
+            <p class="text-[11px] sm:text-xs text-slate-500">
+              Pembaruan terakhir: <strong id="lastUpdated">-</strong>
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 class="text-sm sm:text-base lg:text-lg font-extrabold text-slate-900 leading-tight">Token Ujian / Sesi Aktif</h1>
-          <p class="text-[11px] sm:text-xs text-slate-500">Pembaruan terakhir: <strong id="lastUpdated">-</strong></p>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="btnReloadToken"
+            onclick="loadActiveTokens()"
+            class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 sm:px-4 sm:py-2 rounded-xl text-xs font-bold shadow transition flex items-center gap-1.5"
+          >
+            <i id="reloadIcon" class="fa-solid fa-rotate"></i>
+            <span>Reload Token</span>
+          </button>
         </div>
-      </div>
+      </header>
 
-      <div class="flex items-center gap-2">
-        <button type="button" id="btnReloadToken" onclick="loadActiveTokens()"
-          class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 sm:px-4 sm:py-2 rounded-xl text-xs font-bold shadow transition flex items-center gap-1.5">
-          <i id="reloadIcon" class="fa-solid fa-rotate"></i>
-          <span>Reload Token</span>
-        </button>
-      </div>
-    </header>
+      <!-- Notifikasi -->
+      <div id="panelNotif" class="hidden shrink-0"></div>
 
-    <!-- Notifikasi -->
-    <div id="panelNotif" class="hidden shrink-0"></div>
-
-    <!-- KARTU UTAMA TOKEN AKTIF (SKALA OTOMATIS TANPA SCROLL DI DESKTOP & RESPONSIF DI HP) -->
-    <main class="flex-1 flex items-center justify-center min-h-0">
-      <div id="activeTokenContainer" class="w-full h-full flex items-center justify-center">
-        <div class="bg-white w-full max-w-lg rounded-3xl border border-slate-200 shadow-sm p-8 text-center text-slate-400">
-          <i class="fa-solid fa-spinner fa-spin text-2xl mb-2"></i>
-          <p class="text-sm font-semibold">Memuat token sesi aktif...</p>
+      <!-- KARTU UTAMA TOKEN AKTIF (SKALA OTOMATIS TANPA SCROLL DI DESKTOP & RESPONSIF DI HP) -->
+      <main class="flex-1 flex items-center justify-center min-h-0">
+        <div
+          id="activeTokenContainer"
+          class="w-full h-full flex items-center justify-center"
+        >
+          <div
+            class="bg-white w-full max-w-lg rounded-3xl border border-slate-200 shadow-sm p-8 text-center text-slate-400"
+          >
+            <i class="fa-solid fa-spinner fa-spin text-2xl mb-2"></i>
+            <p class="text-sm font-semibold">Memuat token sesi aktif...</p>
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
 
-    <!-- Footer Pengaturan Auto-Refresh -->
-    <footer class="shrink-0 bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-2.5 lg:px-5 flex flex-wrap justify-between items-center gap-2 text-[11px] sm:text-xs text-slate-500">
-      <div class="flex items-center gap-2">
-        <span class="inline-block w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-        <span>Halaman Publik • Layar Informasi Ruang Ujian</span>
-      </div>
-      <div class="flex items-center gap-2">
-        <label for="autoRefreshSelect" class="font-semibold text-slate-600">Auto-Reload:</label>
-        <select id="autoRefreshSelect" onchange="setAutoRefresh()"
-          class="border border-slate-300 rounded-lg px-2 py-1 text-[11px] sm:text-xs font-semibold bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-          <option value="0">Mati (Manual)</option>
-          <option value="15000">Setiap 15 Detik</option>
-          <option value="30000" selected>Setiap 30 Detik</option>
-          <option value="60000">Setiap 1 Menit</option>
-        </select>
-      </div>
-    </footer>
-  </div>
+      <!-- Footer Pengaturan Auto-Refresh -->
+      <footer
+        class="shrink-0 bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-2.5 lg:px-5 flex flex-wrap justify-between items-center gap-2 text-[11px] sm:text-xs text-slate-500"
+      >
+        <div class="flex items-center gap-2">
+          <span
+            class="inline-block w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"
+          ></span>
+          <span>Halaman Publik • Layar Informasi Ruang Ujian</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="autoRefreshSelect" class="font-semibold text-slate-600"
+            >Auto-Reload:</label
+          >
+          <select
+            id="autoRefreshSelect"
+            onchange="setAutoRefresh()"
+            class="border border-slate-300 rounded-lg px-2 py-1 text-[11px] sm:text-xs font-semibold bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="0">Mati (Manual)</option>
+            <option value="15000">Setiap 15 Detik</option>
+            <option value="30000" selected>Setiap 30 Detik</option>
+            <option value="60000">Setiap 1 Menit</option>
+          </select>
+        </div>
+      </footer>
+    </div>
 
-  <script>
-    // ==========================================
-    // KONFIGURASI SUPABASE
-    // ==========================================
-    const SUPABASE_URL = "https://eflerjqcninpreghkren.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_907ndy6WF-8GbgsXPKnJ8w_ROSAeeEL";
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    <script>
+      // ==========================================
+      // KONFIGURASI SUPABASE
+      // ==========================================
+      const SUPABASE_URL = "https://eflerjqcninpreghkren.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_907ndy6WF-8GbgsXPKnJ8w_ROSAeeEL";
+      const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    let autoRefreshTimer = null;
+      let autoRefreshTimer = null;
 
-    function escapeHtml(str) {
-      if (str === null || str === undefined) return "";
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function showNotif(elId, msg, type, autoHideMs) {
-      const el = document.getElementById(elId);
-      if (!el) return;
-      el.className = "shrink-0 p-2.5 rounded-xl text-xs font-semibold text-center";
-      if (type === "success") {
-        el.classList.add("bg-emerald-50", "border", "border-emerald-200", "text-emerald-700");
-      } else if (type === "warning") {
-        el.classList.add("bg-amber-50", "border", "border-amber-200", "text-amber-800");
-      } else {
-        el.classList.add("bg-rose-50", "border", "border-rose-200", "text-rose-700");
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return "";
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
       }
-      el.innerText = msg;
-      el.classList.remove("hidden");
 
-      if (autoHideMs && autoHideMs > 0) {
-        setTimeout(() => el.classList.add("hidden"), autoHideMs);
+      function showNotif(elId, msg, type, autoHideMs) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.className =
+          "shrink-0 p-2.5 rounded-xl text-xs font-semibold text-center";
+        if (type === "success") {
+          el.classList.add(
+            "bg-emerald-50",
+            "border",
+            "border-emerald-200",
+            "text-emerald-700",
+          );
+        } else if (type === "warning") {
+          el.classList.add(
+            "bg-amber-50",
+            "border",
+            "border-amber-200",
+            "text-amber-800",
+          );
+        } else {
+          el.classList.add(
+            "bg-rose-50",
+            "border",
+            "border-rose-200",
+            "text-rose-700",
+          );
+        }
+        el.innerText = msg;
+        el.classList.remove("hidden");
+
+        if (autoHideMs && autoHideMs > 0) {
+          setTimeout(() => el.classList.add("hidden"), autoHideMs);
+        }
       }
-    }
 
-    function hideNotif(elId) {
-      const el = document.getElementById(elId);
-      if (el) el.classList.add("hidden");
-    }
+      function hideNotif(elId) {
+        const el = document.getElementById(elId);
+        if (el) el.classList.add("hidden");
+      }
 
-    // ==========================================
-    // AMBIL TOKEN SESI AKTIF DARI UJIAN_CONFIG
-    // ==========================================
-    async function loadActiveTokens() {
-      hideNotif("panelNotif");
-      const btn = document.getElementById("btnReloadToken");
-      const icon = document.getElementById("reloadIcon");
-      const container = document.getElementById("activeTokenContainer");
+      // ==========================================
+      // AMBIL TOKEN SESI AKTIF DARI UJIAN_CONFIG
+      // ==========================================
+      async function loadActiveTokens() {
+        hideNotif("panelNotif");
+        const btn = document.getElementById("btnReloadToken");
+        const icon = document.getElementById("reloadIcon");
+        const container = document.getElementById("activeTokenContainer");
 
-      btn.disabled = true;
-      icon.classList.add("fa-spin");
+        btn.disabled = true;
+        icon.classList.add("fa-spin");
 
-      try {
-        const { data, error } = await db
-          .from("ujian_config")
-          .select("*");
+        try {
+          const { data, error } = await db.from("ujian_config").select("*");
 
-        btn.disabled = false;
-        icon.classList.remove("fa-spin");
+          btn.disabled = false;
+          icon.classList.remove("fa-spin");
 
-        if (error) {
-          container.className = "w-full h-full flex items-center justify-center";
-          container.innerHTML = `
+          if (error) {
+            container.className =
+              "w-full h-full flex items-center justify-center";
+            container.innerHTML = `
             <div class="bg-white max-w-lg w-full rounded-3xl border border-rose-200 shadow-sm p-6 sm:p-8 text-center">
               <i class="fa-solid fa-triangle-exclamation text-rose-500 text-3xl mb-2"></i>
               <p class="text-sm font-bold text-rose-700">Gagal memuat data dari tabel <code>ujian_config</code></p>
               <p class="text-xs text-slate-500 mt-1">${escapeHtml(error.message)}</p>
             </div>
           `;
-          return;
-        }
-
-        const rows = data || [];
-
-        const activeRows = rows.filter((r) => {
-          const tokenVal = (r.token || r.kode_token || r.token_ujian || "").toString().trim();
-          if (!tokenVal) return false;
-
-          if (typeof r.aktif === "boolean") return r.aktif === true;
-          if (r.aktif !== undefined && r.aktif !== null) {
-            const v = r.aktif.toString().trim().toUpperCase();
-            return v === "Y" || v === "1" || v === "TRUE" || v === "AKTIF";
+            return;
           }
-          if (typeof r.is_active === "boolean") return r.is_active === true;
-          if (r.is_active !== undefined && r.is_active !== null) {
-            const v = r.is_active.toString().trim().toUpperCase();
-            return v === "Y" || v === "1" || v === "TRUE" || v === "AKTIF";
-          }
-          if (r.status !== undefined && r.status !== null) {
-            const s = r.status.toString().trim().toUpperCase();
-            return s === "AKTIF" || s === "ACTIVE" || s === "Y" || s === "1" || s === "BERLANGSUNG";
-          }
-          if (r.status_sesi !== undefined && r.status_sesi !== null) {
-            const s = r.status_sesi.toString().trim().toUpperCase();
-            return s === "AKTIF" || s === "ACTIVE" || s === "Y" || s === "1" || s === "BERLANGSUNG";
-          }
-          return true;
-        });
 
-        const nowStr = new Date().toLocaleTimeString("id-ID", {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-        });
-        document.getElementById("lastUpdated").innerText = nowStr;
+          const rows = data || [];
 
-        if (activeRows.length === 0) {
-          container.className = "w-full h-full flex items-center justify-center";
-          container.innerHTML = `
+          const activeRows = rows.filter((r) => {
+            const tokenVal = (r.token || r.kode_token || r.token_ujian || "")
+              .toString()
+              .trim();
+            if (!tokenVal) return false;
+
+            if (typeof r.aktif === "boolean") return r.aktif === true;
+            if (r.aktif !== undefined && r.aktif !== null) {
+              const v = r.aktif.toString().trim().toUpperCase();
+              return v === "Y" || v === "1" || v === "TRUE" || v === "AKTIF";
+            }
+            if (typeof r.is_active === "boolean") return r.is_active === true;
+            if (r.is_active !== undefined && r.is_active !== null) {
+              const v = r.is_active.toString().trim().toUpperCase();
+              return v === "Y" || v === "1" || v === "TRUE" || v === "AKTIF";
+            }
+            if (r.status !== undefined && r.status !== null) {
+              const s = r.status.toString().trim().toUpperCase();
+              return (
+                s === "AKTIF" ||
+                s === "ACTIVE" ||
+                s === "Y" ||
+                s === "1" ||
+                s === "BERLANGSUNG"
+              );
+            }
+            if (r.status_sesi !== undefined && r.status_sesi !== null) {
+              const s = r.status_sesi.toString().trim().toUpperCase();
+              return (
+                s === "AKTIF" ||
+                s === "ACTIVE" ||
+                s === "Y" ||
+                s === "1" ||
+                s === "BERLANGSUNG"
+              );
+            }
+            return true;
+          });
+
+          const nowStr = new Date().toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          });
+          document.getElementById("lastUpdated").innerText = nowStr;
+
+          if (activeRows.length === 0) {
+            container.className =
+              "w-full h-full flex items-center justify-center";
+            container.innerHTML = `
             <div class="bg-white max-w-lg w-full rounded-3xl border border-slate-200 shadow-sm p-8 sm:p-10 text-center space-y-2">
               <div class="w-12 h-12 sm:w-14 sm:h-14 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-2">
                 <i class="fa-solid fa-lock text-xl sm:text-2xl"></i>
@@ -189,65 +252,98 @@
               </p>
             </div>
           `;
-          return;
-        }
+            return;
+          }
 
-        const count = activeRows.length;
+          const count = activeRows.length;
 
-        // Penyesuaian grid container & skala ukuran komponen berdasarkan jumlah sesi aktif
-        let gridClass = "w-full grid grid-cols-1 gap-4 place-items-center";
-        let cardClass = "w-full max-w-2xl bg-white rounded-3xl border-2 border-indigo-100 shadow-lg p-5 sm:p-8 lg:p-10 text-center flex flex-col justify-between";
-        let badgeClass = "text-xs px-3.5 py-1 mb-3";
-        let titleClass = "text-lg sm:text-2xl lg:text-3xl font-extrabold text-slate-900 leading-snug";
-        let metaClass = "text-xs sm:text-sm gap-2 mt-2";
-        let tokenBoxClass = "my-4 sm:my-6 w-full max-w-lg mx-auto bg-slate-900 text-white rounded-2xl p-4 sm:p-6 lg:p-8 shadow-inner border border-slate-800";
-        let tokenLabelClass = "text-[11px] sm:text-xs mb-1.5";
-        let tokenTextClass = "text-3xl sm:text-5xl lg:text-6xl tracking-[0.18em] sm:tracking-[0.22em]";
+          // Penyesuaian grid container & skala ukuran komponen berdasarkan jumlah sesi aktif
+          let gridClass = "w-full grid grid-cols-1 gap-4 place-items-center";
+          let cardClass =
+            "w-full max-w-2xl bg-white rounded-3xl border-2 border-indigo-100 shadow-lg p-5 sm:p-8 lg:p-10 text-center flex flex-col justify-between";
+          let badgeClass = "text-xs px-3.5 py-1 mb-3";
+          let titleClass =
+            "text-lg sm:text-2xl lg:text-3xl font-extrabold text-slate-900 leading-snug";
+          let metaClass = "text-xs sm:text-sm gap-2 mt-2";
+          let tokenBoxClass =
+            "my-4 sm:my-6 w-full max-w-lg mx-auto bg-slate-900 text-white rounded-2xl p-4 sm:p-6 lg:p-8 shadow-inner border border-slate-800";
+          let tokenLabelClass = "text-[11px] sm:text-xs mb-1.5";
+          let tokenTextClass =
+            "text-3xl sm:text-5xl lg:text-6xl tracking-[0.18em] sm:tracking-[0.22em]";
 
-        if (count === 2) {
-          gridClass = "w-full lg:h-full grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5 items-stretch";
-          cardClass = "w-full bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-100 shadow-md p-4 sm:p-6 lg:p-7 text-center flex flex-col justify-between";
-          badgeClass = "text-[11px] px-3 py-1 mb-2.5";
-          titleClass = "text-base sm:text-xl lg:text-2xl font-extrabold text-slate-900 leading-snug line-clamp-2";
-          metaClass = "text-[11px] sm:text-xs gap-1.5 mt-2";
-          tokenBoxClass = "my-3 sm:my-4 w-full bg-slate-900 text-white rounded-2xl p-4 sm:p-5 lg:p-6 shadow-inner border border-slate-800";
-          tokenLabelClass = "text-[10px] sm:text-[11px] mb-1";
-          tokenTextClass = "text-3xl sm:text-4xl lg:text-5xl tracking-[0.16em]";
-        } else if (count === 3) {
-          gridClass = "w-full lg:h-full grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 items-stretch";
-          cardClass = "w-full bg-white rounded-2xl border-2 border-indigo-100 shadow-md p-4 sm:p-5 text-center flex flex-col justify-between";
-          badgeClass = "text-[10px] sm:text-[11px] px-2.5 py-0.5 mb-2";
-          titleClass = "text-base sm:text-lg lg:text-xl font-extrabold text-slate-900 leading-snug line-clamp-2";
-          metaClass = "text-[11px] gap-1.5 mt-1.5";
-          tokenBoxClass = "my-3 w-full bg-slate-900 text-white rounded-xl sm:rounded-2xl p-3.5 sm:p-4 lg:p-5 shadow-inner border border-slate-800";
-          tokenLabelClass = "text-[10px] mb-1";
-          tokenTextClass = "text-2xl sm:text-3xl xl:text-4xl tracking-[0.14em]";
-        } else if (count >= 4) {
-          gridClass = "w-full lg:h-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch";
-          cardClass = "w-full bg-white rounded-2xl border-2 border-indigo-100 shadow-sm p-3.5 sm:p-4 text-center flex flex-col justify-between";
-          badgeClass = "text-[10px] px-2.5 py-0.5 mb-1.5";
-          titleClass = "text-sm sm:text-base lg:text-lg font-extrabold text-slate-900 leading-tight line-clamp-2";
-          metaClass = "text-[10px] sm:text-[11px] gap-1 mt-1.5";
-          tokenBoxClass = "my-2.5 w-full bg-slate-900 text-white rounded-xl p-3 sm:p-4 shadow-inner border border-slate-800";
-          tokenLabelClass = "text-[9px] sm:text-[10px] mb-0.5";
-          tokenTextClass = "text-2xl sm:text-3xl tracking-[0.12em]";
-        }
+          if (count === 2) {
+            gridClass =
+              "w-full lg:h-full grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5 items-stretch";
+            cardClass =
+              "w-full bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-100 shadow-md p-4 sm:p-6 lg:p-7 text-center flex flex-col justify-between";
+            badgeClass = "text-[11px] px-3 py-1 mb-2.5";
+            titleClass =
+              "text-base sm:text-xl lg:text-2xl font-extrabold text-slate-900 leading-snug line-clamp-2";
+            metaClass = "text-[11px] sm:text-xs gap-1.5 mt-2";
+            tokenBoxClass =
+              "my-3 sm:my-4 w-full bg-slate-900 text-white rounded-2xl p-4 sm:p-5 lg:p-6 shadow-inner border border-slate-800";
+            tokenLabelClass = "text-[10px] sm:text-[11px] mb-1";
+            tokenTextClass =
+              "text-3xl sm:text-4xl lg:text-5xl tracking-[0.16em]";
+          } else if (count === 3) {
+            gridClass =
+              "w-full lg:h-full grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 items-stretch";
+            cardClass =
+              "w-full bg-white rounded-2xl border-2 border-indigo-100 shadow-md p-4 sm:p-5 text-center flex flex-col justify-between";
+            badgeClass = "text-[10px] sm:text-[11px] px-2.5 py-0.5 mb-2";
+            titleClass =
+              "text-base sm:text-lg lg:text-xl font-extrabold text-slate-900 leading-snug line-clamp-2";
+            metaClass = "text-[11px] gap-1.5 mt-1.5";
+            tokenBoxClass =
+              "my-3 w-full bg-slate-900 text-white rounded-xl sm:rounded-2xl p-3.5 sm:p-4 lg:p-5 shadow-inner border border-slate-800";
+            tokenLabelClass = "text-[10px] mb-1";
+            tokenTextClass =
+              "text-2xl sm:text-3xl xl:text-4xl tracking-[0.14em]";
+          } else if (count >= 4) {
+            gridClass =
+              "w-full lg:h-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch";
+            cardClass =
+              "w-full bg-white rounded-2xl border-2 border-indigo-100 shadow-sm p-3.5 sm:p-4 text-center flex flex-col justify-between";
+            badgeClass = "text-[10px] px-2.5 py-0.5 mb-1.5";
+            titleClass =
+              "text-sm sm:text-base lg:text-lg font-extrabold text-slate-900 leading-tight line-clamp-2";
+            metaClass = "text-[10px] sm:text-[11px] gap-1 mt-1.5";
+            tokenBoxClass =
+              "my-2.5 w-full bg-slate-900 text-white rounded-xl p-3 sm:p-4 shadow-inner border border-slate-800";
+            tokenLabelClass = "text-[9px] sm:text-[10px] mb-0.5";
+            tokenTextClass = "text-2xl sm:text-3xl tracking-[0.12em]";
+          }
 
-        container.className = gridClass;
+          container.className = gridClass;
 
-        let html = "";
-        activeRows.forEach((item) => {
-          const token = (item.token || item.kode_token || item.token_ujian || "-").toString().trim();
-          const mapel = item.mapel || item.mata_pelajaran || item.nama_ujian || item.judul || "Sesi Ujian Aktif";
-          const jenjang = item.jenjang || item.kelas || "";
-          const sesi = item.sesi || item.nama_sesi || "";
-          const waktu = item.waktu_mulai && item.waktu_selesai
-            ? `${item.waktu_mulai} - ${item.waktu_selesai}`
-            : (item.durasi ? `Durasi: ${item.durasi} menit` : "");
+          let html = "";
+          activeRows.forEach((item) => {
+            const token = (
+              item.token ||
+              item.kode_token ||
+              item.token_ujian ||
+              "-"
+            )
+              .toString()
+              .trim();
+            const mapel =
+              item.mapel ||
+              item.mata_pelajaran ||
+              item.nama_ujian ||
+              item.judul ||
+              "Sesi Ujian Aktif";
+            const jenjang = item.jenjang || item.kelas || "";
+            const sesi = item.sesi || item.nama_sesi || "";
+            const waktu =
+              item.waktu_mulai && item.waktu_selesai
+                ? `${item.waktu_mulai} - ${item.waktu_selesai}`
+                : item.durasi
+                  ? `Durasi: ${item.durasi} menit`
+                  : "";
 
-          const encToken = encodeURIComponent(token);
+            const encToken = encodeURIComponent(token);
 
-          html += `
+            html += `
             <article class="${cardClass}">
               <div>
                 <div class="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 font-extrabold rounded-full ${badgeClass}">
@@ -280,40 +376,51 @@
               </div>
             </article>
           `;
+          });
+
+          container.innerHTML = html;
+        } catch (err) {
+          btn.disabled = false;
+          icon.classList.remove("fa-spin");
+          showNotif(
+            "panelNotif",
+            "Gagal terhubung ke server: " + err.message,
+            "error",
+            5000,
+          );
+        }
+      }
+
+      function copyToken(tokenText) {
+        if (!navigator.clipboard) return;
+        navigator.clipboard.writeText(tokenText).then(() => {
+          showNotif(
+            "panelNotif",
+            `Token "${tokenText}" berhasil disalin ke clipboard!`,
+            "success",
+            2500,
+          );
         });
-
-        container.innerHTML = html;
-      } catch (err) {
-        btn.disabled = false;
-        icon.classList.remove("fa-spin");
-        showNotif("panelNotif", "Gagal terhubung ke server: " + err.message, "error", 5000);
       }
-    }
 
-    function copyToken(tokenText) {
-      if (!navigator.clipboard) return;
-      navigator.clipboard.writeText(tokenText).then(() => {
-        showNotif("panelNotif", `Token "${tokenText}" berhasil disalin ke clipboard!`, "success", 2500);
+      function setAutoRefresh() {
+        if (autoRefreshTimer) {
+          clearInterval(autoRefreshTimer);
+          autoRefreshTimer = null;
+        }
+        const intervalMs =
+          parseInt(document.getElementById("autoRefreshSelect").value) || 0;
+        if (intervalMs > 0) {
+          autoRefreshTimer = setInterval(() => {
+            loadActiveTokens();
+          }, intervalMs);
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        loadActiveTokens();
+        setAutoRefresh();
       });
-    }
-
-    function setAutoRefresh() {
-      if (autoRefreshTimer) {
-        clearInterval(autoRefreshTimer);
-        autoRefreshTimer = null;
-      }
-      const intervalMs = parseInt(document.getElementById("autoRefreshSelect").value) || 0;
-      if (intervalMs > 0) {
-        autoRefreshTimer = setInterval(() => {
-          loadActiveTokens();
-        }, intervalMs);
-      }
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      loadActiveTokens();
-      setAutoRefresh();
-    });
-  </script>
-</body>
+    </script>
+  </body>
 </html>
