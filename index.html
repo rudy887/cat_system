@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CAT System</title>
+    <title>CAT System - Panel Admin & Guru</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link
@@ -11,10 +11,6 @@
       rel="stylesheet"
     />
     <style>
-      .no-select {
-        user-select: none;
-        -webkit-user-select: none;
-      }
       [contenteditable="true"]:empty:before {
         content: attr(data-placeholder);
         color: #94a3b8;
@@ -43,23 +39,12 @@
   <body
     class="bg-slate-100 font-sans text-slate-800 min-h-screen flex flex-col"
   >
-    <!-- HALAMAN LOGIN (LANGSUNG KE LOGIN SISWA) -->
+    <!-- HALAMAN LOGIN ADMIN / GURU -->
     <div id="loginPage" class="flex-grow flex items-center justify-center p-4">
       <div
         class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-200"
       >
-        <!-- Tombol Kembali (Hanya muncul saat di mode Login Admin/Guru) -->
-        <button
-          type="button"
-          id="btnBackToStudent"
-          onclick="showLogin('murid')"
-          class="hidden text-slate-400 hover:text-slate-600 mb-4 text-sm font-semibold"
-        >
-          <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Login Peserta
-        </button>
-
-        <!-- Header & Logo (Hanya muncul saat di mode Login Siswa) -->
-        <div id="studentLoginHeader" class="text-center mb-5">
+        <div class="text-center mb-5">
           <div class="flex items-center justify-center mx-auto mb-3">
             <img
               src="https://drive.google.com/thumbnail?id=1VLtRivK_4Fx5E_SsNgZEfNwDmMUFBe6s&sz=w1000"
@@ -76,38 +61,21 @@
             COMPUTER ASSISTED TEST<br />SMPN 13 KENDARI
           </h1>
           <p class="text-xs text-slate-500 mt-1">
-            Portal Asesmen Berbasis Digital
+            Portal Kontrol Pengawas &amp; Guru
           </p>
         </div>
 
-        <!-- Banner Pelanggaran & Skor Selesai Ujian -->
-        <div
-          id="violationBanner"
-          class="hidden mb-5 p-3.5 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-700 text-left font-semibold flex items-start gap-2"
-        >
-          <i class="fa-solid fa-triangle-exclamation mt-0.5 text-rose-600"></i>
-          <span id="violationBannerText"></span>
-        </div>
-
-        <div
-          id="finishScoreBanner"
-          class="hidden mb-5 p-4 bg-emerald-50 border border-emerald-300 rounded-xl text-xs text-emerald-800 text-center font-semibold"
-        ></div>
-
-        <!-- Judul Form Login -->
-        <h2 id="loginTitle" class="text-xl font-bold text-slate-900 mb-1">
-          Login Peserta Ujian
+        <h2 class="text-xl font-bold text-slate-900 mb-1">
+          Login Admin / Guru
         </h2>
-        <p id="loginSubtitle" class="text-sm text-slate-500 mb-5">
-          Masukkan Nomor Ujian Anda
+        <p class="text-sm text-slate-500 mb-5">
+          Masukkan Akun Pengawas / Guru Anda
         </p>
 
         <form onsubmit="handleLogin(event)" class="space-y-4">
           <div>
-            <label
-              id="labelUser"
-              class="block text-sm font-semibold text-slate-700 mb-1"
-              >Nomor Ujian / NISN</label
+            <label class="block text-sm font-semibold text-slate-700 mb-1"
+              >Username</label
             >
             <input
               type="text"
@@ -116,20 +84,21 @@
               class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
           </div>
-          <div id="passwordGroup" class="hidden">
+          <div>
             <label class="block text-sm font-semibold text-slate-700 mb-1"
               >Password</label
             >
             <input
               type="password"
               id="password"
+              required
               class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
           </div>
           <button
             type="submit"
             id="btnLogin"
-            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl shadow-lg transition"
+            class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3.5 rounded-xl shadow-lg transition"
           >
             Masuk
           </button>
@@ -138,100 +107,6 @@
           id="loginError"
           class="mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 text-center font-semibold hidden"
         ></div>
-      </div>
-
-      <!-- Tombol Admin / Guru di Sudut Kanan Bawah -->
-      <button
-        type="button"
-        id="btnSwitchAdmin"
-        onclick="showLogin('admin')"
-        title="Login Pengawas / Guru"
-        class="fixed bottom-3 left-3 z-40 px-2 py-1 rounded-md bg-slate-200/70 hover:bg-indigo-600 text-slate-500 hover:text-white text-[10px] font-medium tracking-wide transition opacity-60 hover:opacity-100 shadow-sm"
-      >
-        <i class="fa-solid fa-user-shield mr-1"></i>Admin / Guru
-      </button>
-    </div>
-
-    <!-- MODAL KONFIRMASI PESERTA -->
-    <div
-      id="modalKonfirmasi"
-      class="fixed inset-0 bg-slate-900 bg-opacity-70 hidden flex items-center justify-center p-4 z-50"
-    >
-      <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl">
-        <h3 class="text-lg font-bold text-slate-900 mb-2 flex items-center">
-          <i class="fa-solid fa-user-check text-indigo-600 mr-2"></i> Konfirmasi
-          Data Peserta
-        </h3>
-        <div
-          class="bg-indigo-50 p-4 rounded-xl border border-indigo-100 space-y-2 mb-4 text-sm"
-        >
-          <div>
-            <span class="text-xs text-slate-500 block">Nomor Ujian</span
-            ><strong id="confUser"></strong>
-          </div>
-          <div>
-            <span class="text-xs text-slate-500 block">Nama Lengkap</span
-            ><strong id="confNama"></strong>
-          </div>
-          <div class="grid grid-cols-2 gap-2 pt-1 border-t border-indigo-100">
-            <div>
-              <span class="text-xs text-slate-500 block">Kelas</span
-              ><strong id="confKelas"></strong>
-            </div>
-            <div>
-              <span class="text-xs text-slate-500 block">Jenjang Soal</span
-              ><strong id="confJenjang"></strong>
-            </div>
-          </div>
-        </div>
-
-        <div class="space-y-3 mb-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1"
-              >Pilih Sesi</label
-            >
-            <select
-              id="selectKodeUjian"
-              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white font-semibold text-sm"
-            >
-              <option value="">⏱️⏱️⏱️</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1"
-              >Token Ujian (Masuk)</label
-            >
-            <input
-              type="text"
-              id="inputToken"
-              placeholder="Masukkan Token Masuk"
-              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl uppercase font-semibold text-sm"
-            />
-          </div>
-        </div>
-
-        <div
-          id="konfirmasiError"
-          class="hidden mb-4 p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-semibold text-center"
-        ></div>
-
-        <div class="flex gap-2">
-          <button
-            type="button"
-            onclick="batalKonfirmasi()"
-            class="px-4 py-3 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-50"
-          >
-            Bukan Saya
-          </button>
-          <button
-            type="button"
-            onclick="mulaiUjianFinal()"
-            id="btnMulaiUjian"
-            class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold shadow-md text-sm"
-          >
-            Mulai Ujian
-          </button>
-        </div>
       </div>
     </div>
 
@@ -302,163 +177,6 @@
       </div>
     </div>
 
-    <!-- HALAMAN UJIAN SISWA -->
-    <div id="examPage" class="hidden flex-grow flex flex-col no-select">
-      <header
-        class="bg-white border-b border-slate-200 px-4 md:px-6 py-3 flex flex-wrap justify-between items-center gap-2 shadow-sm sticky top-0 z-30"
-      >
-        <div>
-          <h2
-            id="examTitle"
-            class="font-bold text-base md:text-lg text-slate-900"
-          >
-            Ujian Online
-          </h2>
-          <p class="text-xs text-slate-500">
-            <span id="studentNameDisplay"></span> •
-            <span id="studentClassDisplay"></span>
-          </p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            id="btnReloadSoal"
-            onclick="reloadSoalSiswa()"
-            title="Muat ulang soal jika ada perbaikan dari guru/pengawas"
-            class="bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 px-3 py-1.5 rounded-xl font-bold text-xs md:text-sm flex items-center transition"
-          >
-            <i class="fa-solid fa-rotate mr-1.5"></i>
-            <span>Muat Ulang Soal</span>
-          </button>
-          <div
-            class="bg-rose-50 border border-rose-200 px-3.5 py-1.5 rounded-xl text-rose-700 font-mono font-bold text-sm flex items-center"
-          >
-            <i class="fa-solid fa-stopwatch mr-2"></i>
-            <span id="timerDisplay">00:00:00</span>
-          </div>
-        </div>
-      </header>
-
-      <div
-        class="flex-grow flex flex-col lg:flex-row items-start p-4 gap-4 max-w-7xl mx-auto w-full"
-      >
-        <div
-          class="flex-1 min-w-0 w-full bg-white rounded-2xl p-5 md:p-7 shadow-sm border border-slate-200 flex flex-col justify-between"
-        >
-          <div>
-            <div
-              class="flex justify-between items-center border-b border-slate-100 pb-3 mb-5"
-            >
-              <span
-                id="questionNumberBadge"
-                class="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg"
-                >Soal 1</span
-              >
-              <label
-                class="flex items-center space-x-2 cursor-pointer bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg text-xs font-bold text-amber-700"
-              >
-                <input
-                  type="checkbox"
-                  id="checkRagu"
-                  onchange="toggleRagu(this)"
-                  class="w-4 h-4 rounded text-amber-600"
-                />
-                <span>Ragu-ragu</span>
-              </label>
-            </div>
-            <div id="questionImageContainer" class="mb-5 hidden text-center">
-              <img
-                id="questionImage"
-                class="max-h-64 rounded-xl border inline-block shadow-sm"
-              />
-            </div>
-            <div
-              id="questionText"
-              class="rich-content text-slate-900 text-base md:text-lg font-normal mb-6 leading-relaxed whitespace-pre-line break-words"
-            ></div>
-            <div id="answerOptions" class="space-y-3 mb-6"></div>
-
-            <div
-              id="tokenKeluarContainer"
-              class="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl hidden"
-            >
-              <label class="block text-xs font-bold text-amber-900 mb-1.5"
-                ><i class="fa-solid fa-key mr-1"></i> Token Keluar dari
-                Pengawas:</label
-              >
-              <div class="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  id="inputTokenKeluar"
-                  placeholder="TOKEN KELUAR"
-                  class="w-full sm:w-44 px-3 py-1.5 border border-amber-300 rounded-lg uppercase font-bold text-xs tracking-widest bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
-                <button
-                  type="button"
-                  onclick="submitExamWithTokenFinal()"
-                  id="btnKirimJawaban"
-                  class="w-full sm:w-auto bg-rose-600 hover:bg-rose-700 text-white px-4 py-1.5 rounded-lg font-bold text-xs shadow transition"
-                >
-                  Kirim Jawaban & Akhiri Ujian
-                </button>
-              </div>
-              <div
-                id="tokenKeluarError"
-                class="mt-1.5 text-xs font-bold text-rose-600 hidden"
-              ></div>
-            </div>
-          </div>
-
-          <div
-            class="flex justify-between items-center border-t border-slate-100 pt-4 mt-5"
-          >
-            <button
-              type="button"
-              onclick="prevQuestion()"
-              id="btnPrev"
-              class="px-5 py-2.5 rounded-xl border font-semibold text-slate-700 text-sm disabled:opacity-40"
-            >
-              Sebelumnya
-            </button>
-            <button
-              type="button"
-              onclick="nextQuestion()"
-              id="btnNext"
-              class="px-6 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm shadow"
-            >
-              Selanjutnya
-            </button>
-          </div>
-        </div>
-
-        <div
-          class="w-full lg:w-80 lg:shrink-0 lg:sticky lg:top-20 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between"
-        >
-          <div>
-            <h3
-              class="font-bold text-slate-900 mb-3 border-b pb-2 text-sm flex justify-between items-center"
-            >
-              <span>Kartu Soal</span
-              ><span
-                id="progressCount"
-                class="text-xs font-normal text-slate-500"
-                >0/0</span
-              >
-            </h3>
-            <div
-              id="navGrid"
-              class="grid grid-cols-5 gap-2 max-h-72 overflow-y-auto p-1"
-            ></div>
-          </div>
-          <div
-            class="text-xs text-slate-400 mt-4 bg-slate-50 p-3 rounded-xl border text-center"
-          >
-            Token Keluar akan muncul di soal nomor terakhir.
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- PANEL ADMIN & GURU -->
     <div id="adminPage" class="hidden flex-grow flex flex-col">
       <header
@@ -511,7 +229,7 @@
           class="admin-tab py-3 border-b-2 border-indigo-600 text-indigo-600"
           id="btn-tabUjian"
         >
-          Ujian & Token
+          Ujian &amp; Token
         </button>
         <button
           type="button"
@@ -519,7 +237,7 @@
           class="admin-tab py-3 border-b-2 border-transparent text-slate-500"
           id="btn-tabSiswa"
         >
-          Siswa & Login
+          Siswa &amp; Login
         </button>
         <button
           type="button"
@@ -527,7 +245,7 @@
           class="admin-tab py-3 border-b-2 border-transparent text-slate-500"
           id="btn-tabSoal"
         >
-          Bank & Editor Soal
+          Bank &amp; Editor Soal
         </button>
         <button
           type="button"
@@ -772,7 +490,7 @@
             <div class="flex flex-wrap justify-between items-center gap-3">
               <div>
                 <h2 class="font-bold text-base text-slate-900">
-                  Daftar Peserta Ujian & Status Login
+                  Daftar Peserta Ujian &amp; Status Login
                 </h2>
                 <p class="text-xs text-slate-500">
                   Menampilkan
@@ -1008,7 +726,7 @@
                       id="opsiSectionTitle"
                       class="text-xs text-slate-700 font-bold uppercase tracking-wide"
                     >
-                      Opsi Jawaban & Gambar (A - E):
+                      Opsi Jawaban &amp; Gambar (A - E):
                     </p>
                   </div>
                   <p
@@ -1562,7 +1280,6 @@
       </div>
     </div>
 
-    <!-- JAVASCRIPT (AKAN DIISI KONEKSI SUPABASE) -->
     <script>
       // ==========================================
       // KONFIGURASI SUPABASE
@@ -1571,24 +1288,14 @@
       const SUPABASE_KEY = "sb_publishable_907ndy6WF-8GbgsXPKnJ8w_ROSAeeEL";
       const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-      var currentRoleType = "murid";
       var currentUserData = null;
-      var currentExamConfig = null;
-      var listSoal = [];
-      var currentIndex = 0;
-      var jawabanSiswa = {};
-      var timerInterval = null;
-      var isExamActive = false;
       var adminSoalList = [];
       var adminConfigList = [];
       var adminUsersList = [];
       var pendingDeleteId = null;
       var pendingDeleteCfgRow = null;
       var pendingForceStopUser = null;
-      var wakeLockSentinel = null;
       var adminTokenRefreshTimer = null;
-      var forceStopPollTimer = null;
-      var isPageUnloading = false;
 
       var guruSelectedMapel = "";
       var guruSelectedJenjang = "";
@@ -1612,45 +1319,6 @@
       ];
 
       var daftarMapelLengkap = DAFTAR_MAPEL_BAKU.slice();
-
-      // ==========================================
-      // HELPER PENYIMPANAN SESI UJIAN (ANTI-REFRESH)
-      // ==========================================
-      window.addEventListener("beforeunload", function () {
-        isPageUnloading = true;
-      });
-
-      function saveStudentExamSession(endTimeMs) {
-        if (!isExamActive || !currentUserData || !currentExamConfig) return;
-        try {
-          var existingRaw = sessionStorage.getItem("cbt_student_session");
-          var existingEnd = existingRaw
-            ? JSON.parse(existingRaw).endTimeMs
-            : null;
-          var finalEndTime =
-            endTimeMs ||
-            existingEnd ||
-            Date.now() + currentExamConfig.sisaDetik * 1000;
-
-          sessionStorage.setItem(
-            "cbt_student_session",
-            JSON.stringify({
-              userData: currentUserData,
-              examConfig: currentExamConfig,
-              listSoal: listSoal,
-              jawabanSiswa: jawabanSiswa,
-              currentIndex: currentIndex,
-              endTimeMs: finalEndTime,
-            }),
-          );
-        } catch (e) {}
-      }
-
-      function clearStudentExamSession() {
-        try {
-          sessionStorage.removeItem("cbt_student_session");
-        } catch (e) {}
-      }
 
       // ==========================================
       // HELPER NORMALISASI & TOKEN
@@ -1687,23 +1355,6 @@
         if (val === true || val === 1) return true;
         var s = (val || "").toString().trim().toUpperCase();
         return s === "Y" || s === "AKTIF" || s === "1" || s === "TRUE";
-      }
-
-      function isUserLoggedIn(val) {
-        if (val === true || val === 1) return true;
-        var s = (val || "").toString().trim().toUpperCase();
-        return s === "1" || s === "TRUE" || s === "Y";
-      }
-
-      function shuffleArray(array) {
-        var arr = array.slice();
-        for (var i = arr.length - 1; i > 0; i--) {
-          var j = Math.floor(Math.random() * (i + 1));
-          var temp = arr[i];
-          arr[i] = arr[j];
-          arr[j] = temp;
-        }
-        return arr;
       }
 
       function buildMapelOptionsHtml(selectedValue, placeholderText) {
@@ -1760,27 +1411,6 @@
             "Semua Mata Pelajaran",
           );
         }
-      }
-
-      // ================= SCREEN WAKE LOCK =================
-      async function requestScreenWakeLock() {
-        try {
-          if ("wakeLock" in navigator) {
-            wakeLockSentinel = await navigator.wakeLock.request("screen");
-            wakeLockSentinel.addEventListener("release", function () {
-              wakeLockSentinel = null;
-            });
-          }
-        } catch (err) {}
-      }
-
-      function releaseScreenWakeLock() {
-        try {
-          if (wakeLockSentinel !== null) {
-            wakeLockSentinel.release();
-            wakeLockSentinel = null;
-          }
-        } catch (err) {}
       }
 
       // ================= HELPER NOTIFIKASI INLINE =================
@@ -1928,68 +1558,12 @@
         }
       });
 
-      // ================= NAVIGASI LOGIN SISWA <-> ADMIN/GURU =================
-      function showLogin(type) {
-        currentRoleType = type;
+      function resetLoginForm() {
         hideInlineMessage("loginError");
         document.getElementById("loginPage").classList.remove("hidden");
-
-        var passGroup = document.getElementById("passwordGroup");
-        var passInput = document.getElementById("password");
         var userInput = document.getElementById("username");
-        var btnBack = document.getElementById("btnBackToStudent");
-        var btnSwitchAdmin = document.getElementById("btnSwitchAdmin");
-        var studentHeader = document.getElementById("studentLoginHeader");
-        var btnLogin = document.getElementById("btnLogin");
-
-        if (type === "murid") {
-          document.getElementById("loginTitle").innerText =
-            "Login Peserta Ujian";
-          document.getElementById("loginSubtitle").innerText =
-            "Masukkan Nomor Ujian Anda";
-          document.getElementById("labelUser").innerText = "Nomor Ujian / NISN";
-
-          passGroup.classList.add("hidden");
-          passInput.removeAttribute("required");
-          passInput.value = "";
-
-          if (studentHeader) studentHeader.classList.remove("hidden");
-          if (btnBack) btnBack.classList.add("hidden");
-          if (btnSwitchAdmin) btnSwitchAdmin.classList.remove("hidden");
-
-          btnLogin.classList.remove(
-            "bg-slate-800",
-            "hover:bg-slate-900",
-            "bg-emerald-600",
-            "hover:bg-emerald-700",
-          );
-          btnLogin.classList.add("bg-indigo-600", "hover:bg-indigo-700");
-        } else {
-          hideInlineMessage("violationBanner");
-          hideInlineMessage("finishScoreBanner");
-
-          document.getElementById("loginTitle").innerText =
-            "Login Admin / Guru";
-          document.getElementById("loginSubtitle").innerText =
-            "Masukkan Akun Pengawas / Guru Anda";
-          document.getElementById("labelUser").innerText = "Username";
-
-          passGroup.classList.remove("hidden");
-          passInput.setAttribute("required", "true");
-
-          if (studentHeader) studentHeader.classList.add("hidden");
-          if (btnBack) btnBack.classList.remove("hidden");
-          if (btnSwitchAdmin) btnSwitchAdmin.classList.add("hidden");
-
-          btnLogin.classList.remove(
-            "bg-indigo-600",
-            "hover:bg-indigo-700",
-            "bg-emerald-600",
-            "hover:bg-emerald-700",
-          );
-          btnLogin.classList.add("bg-slate-800", "hover:bg-slate-900");
-        }
-
+        var passInput = document.getElementById("password");
+        if (passInput) passInput.value = "";
         if (userInput) {
           userInput.value = "";
           setTimeout(function () {
@@ -1998,270 +1572,104 @@
         }
       }
 
-      // ================= ANTI-CHEAT =================
-      document.addEventListener("visibilitychange", function () {
-        if (document.hidden && isExamActive && !isPageUnloading) {
-          triggerViolation("Pindah tab browser");
-        } else if (
-          !document.hidden &&
-          isExamActive &&
-          wakeLockSentinel === null
-        ) {
-          requestScreenWakeLock();
-        }
-      });
-
-      window.addEventListener("blur", function () {
-        if (isExamActive && !isPageUnloading) {
-          triggerViolation("Kehilangan fokus layar (Blur)");
-        }
-      });
-
-      async function triggerViolation(reason) {
-        isExamActive = false;
-        clearStudentExamSession();
-        releaseScreenWakeLock();
-        if (timerInterval) clearInterval(timerInterval);
-        if (forceStopPollTimer) clearInterval(forceStopPollTimer);
-        var uname = currentUserData ? currentUserData.username : "";
-
-        document.getElementById("examPage").classList.add("hidden");
-        document.getElementById("modalKonfirmasi").classList.add("hidden");
-        showLogin("murid");
-
-        document.getElementById("violationBannerText").innerText =
-          "PELANGGARAN: " +
-          reason +
-          ". Sesi ujian dihentikan & akun dikunci. Silakan hubungi pengawas!";
-        document.getElementById("violationBanner").classList.remove("hidden");
-
-        if (uname) {
-          await db
-            .from("users")
-            .update({ status_login: 0, status_blokir: 1 })
-            .eq("username", uname);
-          try {
-            await db.from("log_keamanan").insert({
-              username: uname,
-              jenis: "PELANGGARAN",
-              keterangan: reason,
-            });
-          } catch (e) {}
-        }
-      }
-
-      // ================= 1. PROSES LOGIN (SUPABASE) =================
+      // ================= 1. PROSES LOGIN ADMIN / GURU =================
       async function handleLogin(e) {
         e.preventDefault();
         hideInlineMessage("loginError");
-        hideInlineMessage("violationBanner");
-        hideInlineMessage("finishScoreBanner");
 
         var uInput = document.getElementById("username").value.trim();
-        var pInput =
-          currentRoleType === "murid"
-            ? ""
-            : document.getElementById("password").value.trim();
-        var btn = document.querySelector('#loginPage button[type="submit"]');
+        var pInput = document.getElementById("password").value.trim();
+        var btn = document.getElementById("btnLogin");
 
         btn.disabled = true;
         btn.innerHTML =
           '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Memproses Login...';
 
         try {
-          if (currentRoleType === "admin") {
-            const { data: adminRows, error } = await db
-              .from("admin_guru")
-              .select("*")
-              .ilike("username", uInput)
-              .limit(1);
+          const { data: adminRows, error } = await db
+            .from("admin_guru")
+            .select("*")
+            .ilike("username", uInput)
+            .limit(1);
 
-            btn.disabled = false;
-            btn.innerHTML = "Masuk";
+          btn.disabled = false;
+          btn.innerHTML = "Masuk";
 
-            if (error) {
+          if (error) {
+            showInlineMessage(
+              "loginError",
+              "Error Database: " + error.message,
+              "error",
+            );
+            return;
+          }
+          if (!adminRows || adminRows.length === 0) {
+            showInlineMessage(
+              "loginError",
+              "Username Admin / Guru tidak ditemukan!",
+              "error",
+            );
+            return;
+          }
+
+          var adm = adminRows[0];
+          if ((adm.password || "").toString().trim() !== pInput) {
+            showInlineMessage(
+              "loginError",
+              "Password Admin/Guru salah!",
+              "error",
+            );
+            return;
+          }
+          var aRole = (adm.role || "").toString().trim().toLowerCase();
+          if (aRole !== "admin" && aRole !== "guru") {
+            showInlineMessage(
+              "loginError",
+              "Role pada tabel admin_guru harus 'admin' atau 'guru'!",
+              "error",
+            );
+            return;
+          }
+          var aIzin = (adm.izin_masuk || "Y").toString().trim().toUpperCase();
+          if (aIzin !== "Y") {
+            showInlineMessage(
+              "loginError",
+              "Akun Anda dinonaktifkan (IzinMasuk = " +
+                aIzin +
+                "). Hubungi Administrator!",
+              "error",
+            );
+            return;
+          }
+
+          currentUserData = {
+            success: true,
+            role: aRole,
+            username: adm.username,
+            nama: adm.nama,
+            mapel: (adm.mapel || "").trim(),
+          };
+
+          if (aRole === "guru") {
+            if (!currentUserData.mapel) {
               showInlineMessage(
                 "loginError",
-                "Error Database: " + error.message,
+                "Mata Pelajaran belum diatur untuk akun Guru Anda!",
                 "error",
               );
+              currentUserData = null;
               return;
             }
-            if (!adminRows || adminRows.length === 0) {
-              showInlineMessage(
-                "loginError",
-                "Username Admin / Guru tidak ditemukan!",
-                "error",
-              );
-              return;
-            }
-
-            var adm = adminRows[0];
-            if ((adm.password || "").toString().trim() !== pInput) {
-              showInlineMessage(
-                "loginError",
-                "Password Admin/Guru salah!",
-                "error",
-              );
-              return;
-            }
-            var aRole = (adm.role || "").toString().trim().toLowerCase();
-            if (aRole !== "admin" && aRole !== "guru") {
-              showInlineMessage(
-                "loginError",
-                "Role pada tabel admin_guru harus 'admin' atau 'guru'!",
-                "error",
-              );
-              return;
-            }
-            var aIzin = (adm.izin_masuk || "Y").toString().trim().toUpperCase();
-            if (aIzin !== "Y") {
-              showInlineMessage(
-                "loginError",
-                "Akun Anda dinonaktifkan (IzinMasuk = " +
-                  aIzin +
-                  "). Hubungi Administrator!",
-                "error",
-              );
-              return;
-            }
-
-            currentUserData = {
-              success: true,
-              role: aRole,
-              username: adm.username,
-              nama: adm.nama,
-              mapel: (adm.mapel || "").trim(),
-            };
-
-            if (aRole === "guru") {
-              if (!currentUserData.mapel) {
-                showInlineMessage(
-                  "loginError",
-                  "Mata Pelajaran belum diatur untuk akun Guru Anda!",
-                  "error",
-                );
-                currentUserData = null;
-                return;
-              }
-              guruSelectedMapel = currentUserData.mapel;
-              var sudahAda = daftarMapelLengkap.some(function (m) {
-                return m.toLowerCase() === guruSelectedMapel.toLowerCase();
-              });
-              if (!sudahAda) daftarMapelLengkap.push(guruSelectedMapel);
-              openGuruSetupModal();
-            } else {
-              guruSelectedMapel = "";
-              guruSelectedJenjang = "";
-              masukPanelAdminGuru();
-            }
+            guruSelectedMapel = currentUserData.mapel;
+            var sudahAda = daftarMapelLengkap.some(function (m) {
+              return m.toLowerCase() === guruSelectedMapel.toLowerCase();
+            });
+            if (!sudahAda) daftarMapelLengkap.push(guruSelectedMapel);
+            openGuruSetupModal();
           } else {
-            // LOGIN PESERTA UJIAN (MURID)
-            const { data: userRows, error } = await db
-              .from("users")
-              .select("*")
-              .ilike("username", uInput)
-              .limit(1);
-
-            btn.disabled = false;
-            btn.innerHTML = "Masuk";
-
-            if (error) {
-              showInlineMessage(
-                "loginError",
-                "Error Database: " + error.message,
-                "error",
-              );
-              return;
-            }
-            if (!userRows || userRows.length === 0) {
-              showInlineMessage(
-                "loginError",
-                "Nomor Ujian / Username peserta tidak ditemukan!",
-                "error",
-              );
-              return;
-            }
-
-            var usr = userRows[0];
-            var dbBlokir = parseInt(usr.status_blokir) || 0;
-            var dbSedangLogin = usr.status_login;
-
-            if (dbBlokir === 2) {
-              showInlineMessage(
-                "loginError",
-                "AKUN TERKUNCI! Anda sudah selesai/menyelesaikan asesmen ini.",
-                "error",
-              );
-              return;
-            }
-            if (dbBlokir === 3) {
-              showInlineMessage(
-                "loginError",
-                "AKUN TERKUNCI! Ujian Anda sebelumnya telah dihentikan paksa oleh Pengawas.",
-                "error",
-              );
-              return;
-            }
-            if (dbBlokir === 1) {
-              showInlineMessage(
-                "loginError",
-                "AKUN TERKUNCI! Terdeteksi pelanggaran sebelumnya. Hubungi Pengawas untuk membuka blokir.",
-                "error",
-              );
-              return;
-            }
-
-            if (isUserLoggedIn(dbSedangLogin)) {
-              await db
-                .from("users")
-                .update({ status_login: 0, status_blokir: 1 })
-                .eq("username", usr.username);
-              try {
-                await db.from("log_keamanan").insert({
-                  username: usr.username,
-                  jenis: "BLOKIR_LOGIN_GANDA",
-                  keterangan:
-                    "Mencoba login kembali saat status_login masih aktif",
-                });
-              } catch (e) {}
-
-              showInlineMessage(
-                "loginError",
-                "AKUN DIBLOKIR OTOMATIS! Anda terdeteksi keluar tanpa mengakhiri ujian atau mencoba login ulang saat sesi aktif. Hubungi Pengawas.",
-                "error",
-              );
-              return;
-            }
-
-            // Set status_login = 1
-            await db
-              .from("users")
-              .update({ status_login: 1 })
-              .eq("username", usr.username);
-
-            currentUserData = {
-              success: true,
-              role: "murid",
-              username: usr.username,
-              nama: usr.nama,
-              kelas: usr.kelas || "",
-              jenjang: usr.jenjang || "",
-            };
-
-            hideInlineMessage("konfirmasiError");
-            document.getElementById("confUser").innerText =
-              currentUserData.username;
-            document.getElementById("confNama").innerText =
-              currentUserData.nama;
-            document.getElementById("confKelas").innerText =
-              currentUserData.kelas;
-            document.getElementById("confJenjang").innerText =
-              currentUserData.jenjang;
-            loadExamDropdown();
-            document
-              .getElementById("modalKonfirmasi")
-              .classList.remove("hidden");
+            guruSelectedMapel = "";
+            guruSelectedJenjang = "";
+            masukPanelAdminGuru();
           }
         } catch (err) {
           btn.disabled = false;
@@ -2482,7 +1890,8 @@
           }
         }
       }
-      // ================= 2. SESI UJIAN & ROTASI TOKEN (SUPABASE) =================
+
+      // ================= 2. ROTASI TOKEN & REKAP FORCE STOP =================
       async function syncAndGetExamConfigRow(cfg) {
         var currentToken = (cfg.token || "").toString().trim().toUpperCase();
         var intervalMenit = parseInt(cfg.interval_token) || 0;
@@ -2519,66 +1928,53 @@
         return cfg;
       }
 
-      async function loadExamDropdown() {
-        var sel = document.getElementById("selectKodeUjian");
-        sel.innerHTML = '<option value="">Memuat sesi...</option>';
-        var jSiswa = normalizeJenjang(currentUserData.jenjang);
+      function hitungSkorButirLokal(soalObj, jwbRaw) {
+        if (!soalObj) return 0;
+        var jwb = (jwbRaw || "").toString().trim();
+        if (jwb === "") return 0;
+        var jenis = soalObj.jenisSoal;
+        var bobot = parseFloat(soalObj.bobot) || 1;
+        var kunci = (soalObj.kunci || "").toString().trim();
 
-        const { data: list, error } = await db
-          .from("ujian_config")
-          .select("*")
-          .order("id", { ascending: true });
-
-        if (error || !list) {
-          sel.innerHTML = '<option value="">-- Gagal memuat sesi --</option>';
-          return;
+        if (jenis === "single" || jenis === "truefalse") {
+          return jwb.toLowerCase() === kunci.toLowerCase() ? bobot : 0;
+        } else if (jenis === "multiple") {
+          var arrK = kunci
+            .toUpperCase()
+            .split(",")
+            .map(function (x) {
+              return x.trim();
+            })
+            .sort()
+            .join(",");
+          var arrJ = jwb
+            .toUpperCase()
+            .split(",")
+            .map(function (x) {
+              return x.trim();
+            })
+            .sort()
+            .join(",");
+          return arrK === arrJ && arrJ !== "" ? bobot : 0;
+        } else if (jenis === "match") {
+          var pairsK = kunci.split(";;").map(function (x) {
+            return x.trim().toLowerCase();
+          });
+          var pairsJ = jwb.split(";;").map(function (x) {
+            return x.trim().toLowerCase();
+          });
+          var benarCount = 0;
+          pairsK.forEach(function (pk) {
+            if (pairsJ.indexOf(pk) > -1) benarCount++;
+          });
+          return pairsK.length > 0
+            ? Math.round((benarCount / pairsK.length) * bobot * 100) / 100
+            : 0;
         }
-
-        var filtered = list.filter(function (item) {
-          if (!isStatusAktif(item.status)) return false;
-          var jUjian = normalizeJenjang(item.jenjang || "SEMUA");
-          if (jUjian === "") jUjian = "SEMUA";
-          return jUjian === "SEMUA" || jUjian === jSiswa;
-        });
-
-        if (filtered.length === 0) {
-          sel.innerHTML =
-            '<option value="">-- Tidak ada sesi aktif untuk jenjang ' +
-            currentUserData.jenjang +
-            " --</option>";
-          return;
-        }
-
-        sel.innerHTML = '<option value="">-Pilih Sesi Ujian-</option>';
-        filtered.forEach(function (item) {
-          sel.innerHTML +=
-            '<option value="' +
-            item.kode +
-            '">' +
-            item.kode +
-            " - " +
-            item.nama +
-            "</option>";
-        });
+        return 0;
       }
 
-      async function batalKonfirmasi() {
-        hideInlineMessage("konfirmasiError");
-        if (currentUserData && currentUserData.username) {
-          await db
-            .from("users")
-            .update({ status_login: 0 })
-            .eq("username", currentUserData.username);
-        }
-        document.getElementById("modalKonfirmasi").classList.add("hidden");
-      }
-
-      async function fetchQuestionsFromSupabase(
-        namaMapel,
-        jenjangSiswa,
-        isAcakSoal,
-        isAcakOpsi,
-      ) {
+      async function fetchQuestionsForScoring(namaMapel, jenjangSiswa) {
         var jSiswa = normalizeJenjang(jenjangSiswa);
         const { data: soalRows, error } = await db
           .from("soal")
@@ -2592,391 +1988,96 @@
         soalRows.forEach(function (s) {
           var kls = normalizeJenjang(s.kelas || "SEMUA");
           if (kls === jSiswa || kls === "SEMUA") {
-            var jenis = (s.jenis || "single").toString().trim().toLowerCase();
-            var rawOpsi = [
-              { key: "A", val: s.opsi_a },
-              { key: "B", val: s.opsi_b },
-              { key: "C", val: s.opsi_c },
-              { key: "D", val: s.opsi_d },
-              { key: "E", val: s.opsi_e },
-            ].filter(function (o) {
-              return o.val !== "" && o.val !== null && o.val !== undefined;
-            });
-
-            if (isAcakOpsi && (jenis === "single" || jenis === "multiple")) {
-              rawOpsi = shuffleArray(rawOpsi);
-            }
-
             soalList.push({
               idSoal: s.id_soal,
-              jenisSoal: jenis,
+              jenisSoal: (s.jenis || "single").toString().trim().toLowerCase(),
               bobot: parseFloat(s.bobot) || 1,
-              pertanyaan: s.pertanyaan || "",
-              gambarSoal: s.gambar || "",
-              opsi: rawOpsi,
               kunci: (s.kunci || "").toString().trim(),
             });
           }
         });
-
-        if (isAcakSoal) {
-          soalList = shuffleArray(soalList);
-        }
-
         return soalList;
       }
 
-      async function mulaiUjianFinal() {
-        hideInlineMessage("konfirmasiError");
-        var kodeUjian = document.getElementById("selectKodeUjian").value;
-        var token = document.getElementById("inputToken").value.trim();
-        var btn = document.getElementById("btnMulaiUjian");
+      async function rekapNilaiForceStop(
+        username,
+        nama,
+        kelas,
+        kodeUjian,
+        jenjangSiswa,
+        blokirCode,
+      ) {
+        const { data: cfgRows } = await db
+          .from("ujian_config")
+          .select("*")
+          .eq("kode", kodeUjian)
+          .limit(1);
 
-        if (!kodeUjian || !token) {
-          showInlineMessage(
-            "konfirmasiError",
-            "Pilih sesi ujian dan masukkan token masuk!",
-            "error",
-          );
-          return;
+        var cfg = cfgRows && cfgRows.length > 0 ? cfgRows[0] : {};
+        var namaUjian = cfg.nama || "";
+
+        var soalMapel = await fetchQuestionsForScoring(namaUjian, jenjangSiswa);
+
+        const { data: ansRows } = await db
+          .from("jawaban")
+          .select("*")
+          .eq("username", username)
+          .eq("kode_ujian", kodeUjian);
+
+        var studentAnswers = {};
+        if (ansRows) {
+          ansRows.forEach(function (a) {
+            studentAnswers[a.id_soal] = (a.jawaban || "").toString().trim();
+          });
         }
 
-        btn.disabled = true;
-        btn.innerHTML =
-          '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Memuat Soal Ujian...';
+        var totalBobot = 0;
+        var skorDiperoleh = 0;
 
-        try {
-          const { data: cfgRows, error } = await db
-            .from("ujian_config")
-            .select("*")
-            .ilike("kode", kodeUjian)
-            .limit(1);
-
-          if (error || !cfgRows || cfgRows.length === 0) {
-            btn.disabled = false;
-            btn.innerHTML = "Mulai Ujian";
-            showInlineMessage(
-              "konfirmasiError",
-              "Kode Ujian tidak ditemukan!",
-              "error",
-            );
-            return;
-          }
-
-          var cfg = await syncAndGetExamConfigRow(cfgRows[0]);
-          var jSiswa = normalizeJenjang(currentUserData.jenjang);
-          var jUjian = normalizeJenjang(cfg.jenjang || "SEMUA") || "SEMUA";
-
-          if (!isStatusAktif(cfg.status)) {
-            btn.disabled = false;
-            btn.innerHTML = "Mulai Ujian";
-            showInlineMessage(
-              "konfirmasiError",
-              "Sesi ujian ini sedang tidak aktif!",
-              "error",
-            );
-            return;
-          }
-
-          if (jUjian !== "SEMUA" && jUjian !== jSiswa) {
-            btn.disabled = false;
-            btn.innerHTML = "Mulai Ujian";
-            showInlineMessage(
-              "konfirmasiError",
-              "Sesi ujian ini khusus untuk Jenjang " + jUjian + ".",
-              "error",
-            );
-            return;
-          }
-
-          var dbToken = (cfg.token || "").toString().trim().toUpperCase();
-          if (dbToken !== token.toUpperCase()) {
-            btn.disabled = false;
-            btn.innerHTML = "Mulai Ujian";
-            showInlineMessage(
-              "konfirmasiError",
-              "Token Ujian SALAH atau sudah kedaluwarsa!",
-              "error",
-            );
-            return;
-          }
-
-          var acakSoal = (cfg.acak_soal || "N").toUpperCase() === "Y";
-          var acakOpsi = (cfg.acak_opsi || "N").toUpperCase() === "Y";
-          var soalLoaded = await fetchQuestionsFromSupabase(
-            cfg.nama,
-            currentUserData.jenjang,
-            acakSoal,
-            acakOpsi,
-          );
-
-          if (soalLoaded.length === 0) {
-            btn.disabled = false;
-            btn.innerHTML = "Mulai Ujian";
-            showInlineMessage(
-              "konfirmasiError",
-              "Soal belum tersedia untuk Mapel '" +
-                cfg.nama +
-                "' Jenjang '" +
-                currentUserData.jenjang +
-                "'.",
-              "error",
-            );
-            return;
-          }
-
-          // Muat jawaban tersimpan sebelumnya jika ada
-          const { data: savedAnsRows } = await db
-            .from("jawaban")
-            .select("*")
-            .eq("username", currentUserData.username)
-            .eq("kode_ujian", cfg.kode);
-
-          jawabanSiswa = {};
-          if (savedAnsRows) {
-            savedAnsRows.forEach(function (r) {
-              jawabanSiswa[r.id_soal] = {
-                jawaban: r.jawaban || "",
-                ragu: (r.ragu || "N").toUpperCase() === "Y",
-              };
-            });
-          }
-
-          var durasiMenit = parseInt(cfg.durasi) || 60;
-          currentExamConfig = {
-            kodeUjian: cfg.kode,
-            namaUjian: cfg.nama,
-            durasiMenit: durasiMenit,
-            sisaDetik: durasiMenit * 60,
-            acakSoal: acakSoal ? "Y" : "N",
-            acakOpsi: acakOpsi ? "Y" : "N",
-            tampilkanNilai: (cfg.tampilkan_nilai || "N").toUpperCase(),
-            tokenKeluar: sanitizeTokenKeluar(cfg.token_keluar),
-            jenjangUjian: jUjian,
-          };
-
-          listSoal = soalLoaded;
-
-          btn.disabled = false;
-          btn.innerHTML = "Mulai Ujian";
-
-          document.getElementById("modalKonfirmasi").classList.add("hidden");
-          document.getElementById("loginPage").classList.add("hidden");
-          document.getElementById("examPage").classList.remove("hidden");
-          document.getElementById("examTitle").innerText =
-            currentExamConfig.namaUjian;
-          document.getElementById("studentNameDisplay").innerText =
-            currentUserData.nama;
-          document.getElementById("studentClassDisplay").innerText =
-            currentUserData.kelas;
-
-          isExamActive = true;
-          requestScreenWakeLock();
-          renderQuestion(0);
-          renderNavigator();
-          startTimer(currentExamConfig.sisaDetik);
-          startForceStopMonitor();
-
-          var endTimeMs = Date.now() + currentExamConfig.sisaDetik * 1000;
-          saveStudentExamSession(endTimeMs);
-        } catch (err) {
-          btn.disabled = false;
-          btn.innerHTML = "Mulai Ujian";
-          showInlineMessage(
-            "konfirmasiError",
-            "Gagal memulai ujian: " + err.message,
-            "error",
-          );
-        }
-      }
-
-      // ================= MONITOR PENGHENTIAN PAKSA (FORCE STOP) =================
-      async function pollForceStopOnce() {
-        if (!isExamActive || !currentUserData || !currentExamConfig) {
-          if (forceStopPollTimer) clearInterval(forceStopPollTimer);
-          return;
-        }
-        try {
-          const { data: uRows } = await db
-            .from("users")
-            .select("status_blokir")
-            .eq("username", currentUserData.username)
-            .limit(1);
-
-          if (
-            uRows &&
-            uRows.length > 0 &&
-            parseInt(uRows[0].status_blokir) === 3
-          ) {
-            if (isExamActive) {
-              executeForceStopOnClient(
-                "Ujian Anda dihentikan secara paksa oleh Pengawas.",
-              );
-            }
-            return;
-          }
-
-          const { data: cRows } = await db
-            .from("ujian_config")
-            .select("status")
-            .eq("kode", currentExamConfig.kodeUjian)
-            .limit(1);
-
-          if (cRows && cRows.length > 0 && !isStatusAktif(cRows[0].status)) {
-            if (isExamActive) {
-              executeForceStopOnClient(
-                "Sesi ujian telah dihentikan paksa oleh Pengawas/Admin.",
-              );
-            }
-          }
-        } catch (err) {
-          console.warn("Polling force stop tertunda:", err);
-        }
-      }
-
-      function startForceStopMonitor() {
-        if (forceStopPollTimer) clearInterval(forceStopPollTimer);
-        pollForceStopOnce();
-        // Interval 45 detik agar aman & ringan untuk 700 siswa serentak
-        forceStopPollTimer = setInterval(pollForceStopOnce, 45000);
-      }
-
-      function executeForceStopOnClient(reasonMsg) {
-        isExamActive = false;
-        clearStudentExamSession();
-        releaseScreenWakeLock();
-        if (timerInterval) clearInterval(timerInterval);
-        if (forceStopPollTimer) clearInterval(forceStopPollTimer);
-
-        var examEl = document.getElementById("examPage");
-        var modalConfEl = document.getElementById("modalKonfirmasi");
-
-        if (examEl) examEl.classList.add("hidden");
-        if (modalConfEl) modalConfEl.classList.add("hidden");
-        showLogin("murid");
-
-        ["username", "inputToken", "inputTokenKeluar"].forEach(function (id) {
-          var inp = document.getElementById(id);
-          if (inp) inp.value = "";
+        soalMapel.forEach(function (s) {
+          var bobot = parseFloat(s.bobot) || 1;
+          var jwb = studentAnswers[s.idSoal] || "";
+          totalBobot += bobot;
+          skorDiperoleh += hitungSkorButirLokal(s, jwb);
         });
 
-        var msgFull =
-          "UJIAN DIHENTIKAN PAKSA: " +
-          (reasonMsg || "Sesi telah diakhiri oleh Pengawas.") +
-          " Jawaban terakhir Anda telah disimpan otomatis.";
+        var nilaiAkhir =
+          totalBobot > 0 ? Math.round((skorDiperoleh / totalBobot) * 100) : 0;
 
-        var banner = ensureInlineContainer("violationBanner", "loginPage");
-        var bannerText = document.getElementById("violationBannerText");
-        if (bannerText) {
-          bannerText.innerText = msgFull;
-          if (banner) banner.classList.remove("hidden");
+        const { data: existingHasil } = await db
+          .from("hasil")
+          .select("id")
+          .eq("username", username)
+          .eq("kode_ujian", kodeUjian)
+          .limit(1);
+
+        var hasilPayload = {
+          waktu: new Date().toISOString(),
+          username: username,
+          nama: nama,
+          kelas: kelas,
+          kode_ujian: kodeUjian,
+          skor_diperoleh: skorDiperoleh,
+          total_bobot: totalBobot,
+          nilai: nilaiAkhir,
+        };
+
+        if (existingHasil && existingHasil.length > 0) {
+          await db
+            .from("hasil")
+            .update(hasilPayload)
+            .eq("id", existingHasil[0].id);
         } else {
-          showInlineMessage(
-            "violationBanner",
-            msgFull,
-            "error",
-            0,
-            "loginPage",
-          );
+          await db.from("hasil").insert(hasilPayload);
         }
 
-        currentUserData = null;
-        currentExamConfig = null;
-        jawabanSiswa = {};
-        listSoal = [];
-      }
-
-      // ================= MUAT ULANG SOAL TANPA LOGIN ULANG =================
-      async function reloadSoalSiswa() {
-        if (!currentExamConfig || !currentUserData) return;
-
-        var btn = document.getElementById("btnReloadSoal");
-        var defaultHtml =
-          '<i class="fa-solid fa-rotate mr-1.5"></i><span>Muat Ulang Soal</span>';
-        var defaultClass =
-          "bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 px-3 py-1.5 rounded-xl font-bold text-xs md:text-sm flex items-center transition";
-        var successClass =
-          "bg-emerald-50 border border-emerald-300 text-emerald-700 px-3 py-1.5 rounded-xl font-bold text-xs md:text-sm flex items-center transition";
-        var errorClass =
-          "bg-rose-50 border border-rose-300 text-rose-700 px-3 py-1.5 rounded-xl font-bold text-xs md:text-sm flex items-center transition";
-
-        btn.disabled = true;
-        btn.className = defaultClass;
-        btn.innerHTML =
-          '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i><span>Memuat...</span>';
-
-        var urutanIdLama = listSoal.map(function (s) {
-          return s.idSoal;
-        });
-        var soalAktifId = listSoal[currentIndex]
-          ? listSoal[currentIndex].idSoal
-          : null;
-
-        try {
-          var soalSegar = await fetchQuestionsFromSupabase(
-            currentExamConfig.namaUjian,
-            currentUserData.jenjang,
-            false,
-            currentExamConfig.acakOpsi === "Y",
-          );
-
-          btn.disabled = false;
-
-          if (soalSegar && soalSegar.length > 0) {
-            var soalBaruMap = {};
-            soalSegar.forEach(function (s) {
-              soalBaruMap[s.idSoal] = s;
-            });
-
-            var hasilUrut = [];
-            urutanIdLama.forEach(function (id) {
-              if (soalBaruMap[id]) {
-                hasilUrut.push(soalBaruMap[id]);
-                delete soalBaruMap[id];
-              }
-            });
-            for (var sisaId in soalBaruMap) {
-              hasilUrut.push(soalBaruMap[sisaId]);
-            }
-
-            listSoal = hasilUrut;
-
-            var idxBaru = listSoal.findIndex(function (s) {
-              return s.idSoal === soalAktifId;
-            });
-            if (idxBaru === -1)
-              idxBaru = Math.min(currentIndex, listSoal.length - 1);
-
-            renderQuestion(idxBaru);
-            renderNavigator();
-
-            btn.className = successClass;
-            btn.innerHTML =
-              '<i class="fa-solid fa-rotate mr-1.5"></i><span>Muat Ulang Soal</span><i class="fa-solid fa-circle-check ml-1.5 text-emerald-600"></i>';
-
-            setTimeout(function () {
-              btn.className = defaultClass;
-              btn.innerHTML = defaultHtml;
-            }, 3000);
-          } else {
-            btn.className = errorClass;
-            btn.innerHTML =
-              '<i class="fa-solid fa-triangle-exclamation mr-1.5"></i><span>Gagal Memuat</span>';
-            setTimeout(function () {
-              btn.className = defaultClass;
-              btn.innerHTML = defaultHtml;
-            }, 3000);
-          }
-        } catch (err) {
-          btn.disabled = false;
-          btn.className = errorClass;
-          btn.innerHTML =
-            '<i class="fa-solid fa-triangle-exclamation mr-1.5"></i><span>Koneksi Gagal</span>';
-          setTimeout(function () {
-            btn.className = defaultClass;
-            btn.innerHTML = defaultHtml;
-          }, 3000);
-        }
+        await db
+          .from("users")
+          .update({
+            status_login: 0,
+            status_blokir: blokirCode !== undefined ? blokirCode : 3,
+          })
+          .eq("username", username);
       }
 
       // ================= PROSES OPSI & KUNCI EDITOR SOAL =================
@@ -3356,703 +2457,6 @@
         }
       }
 
-      // ================= RENDER SOAL, TOKEN LOCK & NAVIGASI (SISWA) =================
-      function formatOptionContent(rawText) {
-        if (!rawText) return "";
-        if (rawText.indexOf("|") > -1) {
-          var parts = rawText.split("|");
-          var teksHtml = sanitizeRichHtml(parts[0].trim());
-          var teks = teksHtml
-            ? '<div class="rich-content mb-1">' + teksHtml + "</div>"
-            : "";
-          return (
-            "<div>" +
-            teks +
-            '<img src="' +
-            parts[1].trim() +
-            '" class="max-h-24 rounded-lg border shadow-sm"></div>'
-          );
-        } else if (
-          rawText.indexOf("http://") === 0 ||
-          rawText.indexOf("https://") === 0
-        ) {
-          return (
-            '<img src="' +
-            rawText +
-            '" class="max-h-24 rounded-lg border shadow-sm">'
-          );
-        }
-        return (
-          '<span class="rich-content">' + sanitizeRichHtml(rawText) + "</span>"
-        );
-      }
-
-      function isQuestionAnswered(soal) {
-        if (!soal) return false;
-        var ans = jawabanSiswa[soal.idSoal];
-        if (!ans || !ans.jawaban) return false;
-        var jwbStr = ans.jawaban.toString().trim();
-        if (jwbStr === "") return false;
-
-        // Untuk soal menjodohkan (match), pastikan seluruh pasangan terisi
-        if (soal.jenisSoal === "match") {
-          var expectedPairs = (soal.opsi || []).filter(function (o) {
-            return o.val && o.val.toString().indexOf("=") > -1;
-          }).length;
-          var answeredPairs = jwbStr.split(";;").filter(function (x) {
-            return x.trim() !== "";
-          }).length;
-          return expectedPairs > 0 && answeredPairs >= expectedPairs;
-        }
-        return true;
-      }
-
-      function isAllQuestionsAnswered() {
-        if (!listSoal || listSoal.length === 0) return false;
-        return listSoal.every(function (s) {
-          return isQuestionAnswered(s);
-        });
-      }
-
-      function updateTokenKeluarState() {
-        var tokenContainer = document.getElementById("tokenKeluarContainer");
-        var inputToken = document.getElementById("inputTokenKeluar");
-        var btnKirim = document.getElementById("btnKirimJawaban");
-        var errBox = document.getElementById("tokenKeluarError");
-        if (!tokenContainer) return;
-
-        if (currentIndex !== listSoal.length - 1) {
-          tokenContainer.classList.add("hidden");
-          return;
-        }
-
-        tokenContainer.classList.remove("hidden");
-        var belumDijawab = listSoal.filter(function (s) {
-          return !isQuestionAnswered(s);
-        }).length;
-
-        if (belumDijawab === 0) {
-          inputToken.disabled = false;
-          inputToken.classList.remove(
-            "bg-slate-100",
-            "text-slate-400",
-            "cursor-not-allowed",
-          );
-          inputToken.classList.add("bg-white");
-
-          btnKirim.disabled = false;
-          btnKirim.classList.remove("opacity-50", "cursor-not-allowed");
-
-          errBox.classList.add("hidden");
-          errBox.innerText = "";
-        } else {
-          inputToken.disabled = true;
-          inputToken.value = "";
-          inputToken.classList.remove("bg-white");
-          inputToken.classList.add(
-            "bg-slate-100",
-            "text-slate-400",
-            "cursor-not-allowed",
-          );
-
-          btnKirim.disabled = true;
-          btnKirim.classList.add("opacity-50", "cursor-not-allowed");
-
-          errBox.innerText =
-            "Masih ada " +
-            belumDijawab +
-            " soal yang belum dijawab lengkap. Selesaikan semua soal terlebih dahulu untuk mengaktifkan Token Keluar.";
-          errBox.classList.remove("hidden");
-        }
-      }
-
-      function renderQuestion(index) {
-        currentIndex = index;
-        var soal = listSoal[index];
-        document.getElementById("questionNumberBadge").innerText =
-          "Soal " + (index + 1) + " / " + listSoal.length;
-        document.getElementById("questionText").innerHTML = sanitizeRichHtml(
-          soal.pertanyaan,
-        );
-
-        var imgContainer = document.getElementById("questionImageContainer");
-        if (soal.gambarSoal) {
-          document.getElementById("questionImage").src = soal.gambarSoal;
-          imgContainer.classList.remove("hidden");
-        } else {
-          imgContainer.classList.add("hidden");
-        }
-
-        var currentAns = jawabanSiswa[soal.idSoal] || {
-          jawaban: "",
-          ragu: false,
-        };
-        document.getElementById("checkRagu").checked = currentAns.ragu;
-
-        var container = document.getElementById("answerOptions");
-        container.innerHTML = "";
-
-        if (soal.jenisSoal === "single") {
-          soal.opsi.forEach(function (optObj, i) {
-            var h = String.fromCharCode(65 + i);
-            var chk = currentAns.jawaban === optObj.key ? "checked" : "";
-            container.innerHTML +=
-              '<label class="flex items-start p-3.5 rounded-xl border hover:bg-indigo-50/40 cursor-pointer transition">' +
-              '<input type="radio" name="pilihan" value="' +
-              optObj.key +
-              '" ' +
-              chk +
-              " onchange=\"simpanJawaban('" +
-              soal.idSoal +
-              "', '" +
-              optObj.key +
-              '\')" class="mt-1 mr-3">' +
-              '<span class="font-bold mr-2">' +
-              h +
-              '.</span><div class="flex-grow">' +
-              formatOptionContent(optObj.val) +
-              "</div></label>";
-          });
-        } else if (soal.jenisSoal === "multiple") {
-          var sa = currentAns.jawaban ? currentAns.jawaban.split(",") : [];
-          soal.opsi.forEach(function (optObj, i) {
-            var h = String.fromCharCode(65 + i);
-            var chk = sa.indexOf(optObj.key) > -1 ? "checked" : "";
-            container.innerHTML +=
-              '<label class="flex items-start p-3.5 rounded-xl border hover:bg-indigo-50/40 cursor-pointer transition">' +
-              '<input type="checkbox" name="pilihanMulti" value="' +
-              optObj.key +
-              '" ' +
-              chk +
-              " onchange=\"simpanMultiJawaban('" +
-              soal.idSoal +
-              '\')" class="mt-1 mr-3">' +
-              '<span class="font-bold mr-2">' +
-              h +
-              '.</span><div class="flex-grow">' +
-              formatOptionContent(optObj.val) +
-              "</div></label>";
-          });
-        } else if (soal.jenisSoal === "truefalse") {
-          ["Benar", "Salah"].forEach(function (tf) {
-            var chk = currentAns.jawaban === tf ? "checked" : "";
-            container.innerHTML +=
-              '<label class="flex items-center p-3.5 rounded-xl border hover:bg-indigo-50/40 cursor-pointer transition">' +
-              '<input type="radio" name="pilihanTF" value="' +
-              tf +
-              '" ' +
-              chk +
-              " onchange=\"simpanJawaban('" +
-              soal.idSoal +
-              "', '" +
-              tf +
-              '\')" class="mr-3">' +
-              '<span class="font-bold">' +
-              tf +
-              "</span></label>";
-          });
-        } else if (soal.jenisSoal === "match") {
-          var pairs = soal.opsi
-            .map(function (o) {
-              return o.val.toString().split("=");
-            })
-            .filter(function (p) {
-              return p.length === 2;
-            });
-          var rightChoices = pairs
-            .map(function (p) {
-              return p[1].trim();
-            })
-            .sort();
-          var savedMap = {};
-          if (currentAns.jawaban) {
-            currentAns.jawaban.split(";;").forEach(function (i) {
-              var kv = i.split("=>");
-              if (kv.length === 2) savedMap[kv[0].trim()] = kv[1].trim();
-            });
-          }
-
-          pairs.forEach(function (pair) {
-            var left = pair[0].trim();
-            var opts = '<option value="">-- Pilih --</option>';
-            rightChoices.forEach(function (rc) {
-              var sel = savedMap[left] === rc ? "selected" : "";
-              opts +=
-                '<option value="' + rc + '" ' + sel + ">" + rc + "</option>";
-            });
-            container.innerHTML +=
-              '<div class="flex justify-between items-center p-3 border rounded-xl bg-slate-50">' +
-              '<span class="rich-content font-normal">' +
-              sanitizeRichHtml(left) +
-              '</span><select data-left="' +
-              left +
-              '" onchange="simpanMatch(\'' +
-              soal.idSoal +
-              '\')" class="match-select border rounded-lg p-2 bg-white text-sm">' +
-              opts +
-              "</select></div>";
-          });
-        }
-
-        if (index === listSoal.length - 1) {
-          document.getElementById("btnNext").classList.add("hidden");
-        } else {
-          document.getElementById("btnNext").classList.remove("hidden");
-        }
-
-        document.getElementById("btnPrev").disabled = index === 0;
-        renderNavigator();
-        updateTokenKeluarState();
-        saveStudentExamSession();
-      }
-
-      function hitungSkorButirLokal(soalObj, jwbRaw) {
-        if (!soalObj) return 0;
-        var jwb = (jwbRaw || "").toString().trim();
-        if (jwb === "") return 0;
-        var jenis = soalObj.jenisSoal;
-        var bobot = parseFloat(soalObj.bobot) || 1;
-        var kunci = (soalObj.kunci || "").toString().trim();
-
-        if (jenis === "single" || jenis === "truefalse") {
-          return jwb.toLowerCase() === kunci.toLowerCase() ? bobot : 0;
-        } else if (jenis === "multiple") {
-          var arrK = kunci
-            .toUpperCase()
-            .split(",")
-            .map(function (x) {
-              return x.trim();
-            })
-            .sort()
-            .join(",");
-          var arrJ = jwb
-            .toUpperCase()
-            .split(",")
-            .map(function (x) {
-              return x.trim();
-            })
-            .sort()
-            .join(",");
-          return arrK === arrJ && arrJ !== "" ? bobot : 0;
-        } else if (jenis === "match") {
-          var pairsK = kunci.split(";;").map(function (x) {
-            return x.trim().toLowerCase();
-          });
-          var pairsJ = jwb.split(";;").map(function (x) {
-            return x.trim().toLowerCase();
-          });
-          var benarCount = 0;
-          pairsK.forEach(function (pk) {
-            if (pairsJ.indexOf(pk) > -1) benarCount++;
-          });
-          return pairsK.length > 0
-            ? Math.round((benarCount / pairsK.length) * bobot * 100) / 100
-            : 0;
-        }
-        return 0;
-      }
-
-      async function simpanJawaban(id, val) {
-        var raguFlag = jawabanSiswa[id] ? jawabanSiswa[id].ragu : false;
-        jawabanSiswa[id] = {
-          jawaban: val,
-          ragu: raguFlag,
-        };
-        renderNavigator();
-        saveStudentExamSession();
-
-        var soalObj = listSoal.find(function (s) {
-          return s.idSoal === id;
-        });
-        var skorButir = hitungSkorButirLokal(soalObj, val);
-        var kodeUjian =
-          currentExamConfig.kode || currentExamConfig.kodeUjian || "";
-
-        var { error } = await db.from("jawaban").upsert(
-          {
-            id: currentUserData.username + "_" + kodeUjian + "_" + id,
-            username: currentUserData.username,
-            kode_ujian: kodeUjian,
-            id_soal: id,
-            jawaban: val,
-            ragu: raguFlag ? "Y" : "N",
-            skor: skorButir,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "id" },
-        );
-
-        if (error) {
-          console.error(
-            "Gagal simpan jawaban ke Supabase:",
-            error.message,
-            error.details,
-          );
-        }
-      }
-
-      function simpanMultiJawaban(id) {
-        var vals = Array.from(
-          document.querySelectorAll('input[name="pilihanMulti"]:checked'),
-        )
-          .map(function (cb) {
-            return cb.value;
-          })
-          .join(",");
-        simpanJawaban(id, vals);
-      }
-
-      function simpanMatch(id) {
-        var res = [];
-        document.querySelectorAll(".match-select").forEach(function (s) {
-          if (s.value) res.push(s.getAttribute("data-left") + "=>" + s.value);
-        });
-        simpanJawaban(id, res.join(";;"));
-      }
-
-      async function toggleRagu(el) {
-        var id = listSoal[currentIndex].idSoal;
-        if (!jawabanSiswa[id]) {
-          jawabanSiswa[id] = { jawaban: "", ragu: el.checked };
-        } else {
-          jawabanSiswa[id].ragu = el.checked;
-        }
-        renderNavigator();
-        saveStudentExamSession();
-
-        var soalObj = listSoal[currentIndex];
-        var jwbNow = jawabanSiswa[id].jawaban;
-        var skorButir = hitungSkorButirLokal(soalObj, jwbNow);
-        var kodeUjian =
-          currentExamConfig.kode || currentExamConfig.kodeUjian || "";
-
-        var { error } = await db.from("jawaban").upsert(
-          {
-            id: currentUserData.username + "_" + kodeUjian + "_" + id,
-            username: currentUserData.username,
-            kode_ujian: kodeUjian,
-            id_soal: id,
-            jawaban: jwbNow,
-            ragu: el.checked ? "Y" : "N",
-            skor: skorButir,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "id" },
-        );
-
-        if (error) {
-          console.error(
-            "Gagal update status ragu ke Supabase:",
-            error.message,
-            error.details,
-          );
-        }
-      }
-
-      function nextQuestion() {
-        if (currentIndex < listSoal.length - 1)
-          renderQuestion(currentIndex + 1);
-      }
-
-      function prevQuestion() {
-        if (currentIndex > 0) renderQuestion(currentIndex - 1);
-      }
-
-      function renderNavigator() {
-        var grid = document.getElementById("navGrid");
-        grid.innerHTML = "";
-        var count = 0;
-        listSoal.forEach(function (s, i) {
-          var cls = "bg-slate-200 text-slate-700";
-          var ans = jawabanSiswa[s.idSoal];
-          var sudahTerjawab = isQuestionAnswered(s);
-          if (sudahTerjawab) count++;
-          if (ans && ans.ragu) cls = "bg-amber-400 font-bold text-slate-900";
-          else if (sudahTerjawab) cls = "bg-emerald-500 font-bold text-white";
-          if (i === currentIndex) cls += " ring-2 ring-indigo-600";
-          grid.innerHTML +=
-            '<button type="button" onclick="renderQuestion(' +
-            i +
-            ')" class="h-10 rounded-lg text-sm ' +
-            cls +
-            '">' +
-            (i + 1) +
-            "</button>";
-        });
-        document.getElementById("progressCount").innerText =
-          count + "/" + listSoal.length;
-        updateTokenKeluarState();
-      }
-
-      function startTimer(sec) {
-        if (timerInterval) clearInterval(timerInterval);
-        timerInterval = setInterval(function () {
-          var h = Math.floor(sec / 3600),
-            m = Math.floor((sec % 3600) / 60),
-            s = sec % 60;
-          document.getElementById("timerDisplay").innerText =
-            (h < 10 ? "0" : "") +
-            h +
-            ":" +
-            (m < 10 ? "0" : "") +
-            m +
-            ":" +
-            (s < 10 ? "0" : "") +
-            s;
-          if (--sec < 0) {
-            clearInterval(timerInterval);
-            autoSubmitTimeUp();
-          }
-        }, 1000);
-      }
-
-      // ================= 3. SELESAI UJIAN & HITUNG NILAI (SUPABASE) =================
-      async function prosesSelesaiUjianSupabase(
-        username,
-        nama,
-        kelas,
-        kodeUjian,
-        jenjangSiswa,
-        customBlokirCode,
-      ) {
-        const { data: cfgRows } = await db
-          .from("ujian_config")
-          .select("*")
-          .eq("kode", kodeUjian)
-          .limit(1);
-
-        var cfg = cfgRows && cfgRows.length > 0 ? cfgRows[0] : {};
-        var namaUjian = cfg.nama || "";
-        var tampilkanNilai = (cfg.tampilkan_nilai || "N").toUpperCase();
-
-        var soalMapel = await fetchQuestionsFromSupabase(
-          namaUjian,
-          jenjangSiswa,
-          false,
-          false,
-        );
-
-        const { data: ansRows } = await db
-          .from("jawaban")
-          .select("*")
-          .eq("username", username)
-          .eq("kode_ujian", kodeUjian);
-
-        var studentAnswers = {};
-        if (ansRows) {
-          ansRows.forEach(function (a) {
-            studentAnswers[a.id_soal] = (a.jawaban || "").toString().trim();
-          });
-        }
-
-        var totalBobot = 0;
-        var skorDiperoleh = 0;
-
-        soalMapel.forEach(function (s) {
-          var bobot = parseFloat(s.bobot) || 1;
-          var jwb = studentAnswers[s.idSoal] || "";
-          totalBobot += bobot;
-          skorDiperoleh += hitungSkorButirLokal(s, jwb);
-        });
-
-        var nilaiAkhir =
-          totalBobot > 0 ? Math.round((skorDiperoleh / totalBobot) * 100) : 0;
-
-        // Cek apakah sudah ada hasil untuk (username, kode_ujian) agar tidak duplikat
-        const { data: existingHasil } = await db
-          .from("hasil")
-          .select("id")
-          .eq("username", username)
-          .eq("kode_ujian", kodeUjian)
-          .limit(1);
-
-        var hasilPayload = {
-          waktu: new Date().toISOString(),
-          username: username,
-          nama: nama,
-          kelas: kelas,
-          kode_ujian: kodeUjian,
-          skor_diperoleh: skorDiperoleh,
-          total_bobot: totalBobot,
-          nilai: nilaiAkhir,
-        };
-
-        if (existingHasil && existingHasil.length > 0) {
-          await db
-            .from("hasil")
-            .update(hasilPayload)
-            .eq("id", existingHasil[0].id);
-        } else {
-          await db.from("hasil").insert(hasilPayload);
-        }
-
-        var finalBlokirCode =
-          customBlokirCode !== undefined ? customBlokirCode : 2;
-        await db
-          .from("users")
-          .update({ status_login: 0, status_blokir: finalBlokirCode })
-          .eq("username", username);
-
-        return {
-          success: true,
-          nilai: nilaiAkhir,
-          tampilkanNilai: tampilkanNilai,
-        };
-      }
-
-      async function autoSubmitTimeUp() {
-        if (!isExamActive || !currentUserData || !currentExamConfig) return;
-
-        isExamActive = false;
-        clearStudentExamSession();
-        releaseScreenWakeLock();
-        if (forceStopPollTimer) clearInterval(forceStopPollTimer);
-
-        var btn = document.getElementById("btnKirimJawaban");
-        if (btn) {
-          btn.disabled = true;
-          btn.innerHTML =
-            '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Waktu Habis! Mengirim Jawaban...';
-        }
-
-        try {
-          var res = await prosesSelesaiUjianSupabase(
-            currentUserData.username,
-            currentUserData.nama,
-            currentUserData.kelas,
-            currentExamConfig.kodeUjian,
-            currentUserData.jenjang,
-            2,
-          );
-
-          document.getElementById("examPage").classList.add("hidden");
-          showLogin("murid");
-
-          document.getElementById("username").value = "";
-          document.getElementById("inputToken").value = "";
-          document.getElementById("inputTokenKeluar").value = "";
-
-          var scoreBox = document.getElementById("finishScoreBanner");
-          if (res && res.success) {
-            if (res.tampilkanNilai === "Y") {
-              scoreBox.innerHTML =
-                '<i class="fa-solid fa-clock text-amber-600 mr-1"></i> Waktu Ujian Habis! Jawaban otomatis dikirim. Nilai Akhir Anda: <span class="text-base font-extrabold text-indigo-700">' +
-                res.nilai +
-                "</span>";
-            } else {
-              scoreBox.innerHTML =
-                '<i class="fa-solid fa-clock text-amber-600 mr-1"></i> Waktu Ujian Habis! Jawaban Anda telah otomatis dikirim dan sesi diakhiri.';
-            }
-            scoreBox.classList.remove("hidden");
-          }
-        } catch (err) {
-          document.getElementById("examPage").classList.add("hidden");
-          showLogin("murid");
-        } finally {
-          currentUserData = null;
-          currentExamConfig = null;
-          jawabanSiswa = {};
-          listSoal = [];
-        }
-      }
-
-      async function submitExamWithTokenFinal() {
-        var tokenKeluar = document
-          .getElementById("inputTokenKeluar")
-          .value.trim();
-        var errBox = document.getElementById("tokenKeluarError");
-        var btn = document.getElementById("btnKirimJawaban");
-
-        errBox.classList.add("hidden");
-        errBox.innerText = "";
-
-        if (!isAllQuestionsAnswered()) {
-          errBox.innerText =
-            "Semua soal wajib dijawab lengkap sebelum mengakhiri ujian!";
-          errBox.classList.remove("hidden");
-          return;
-        }
-
-        if (!tokenKeluar) {
-          errBox.innerText = "Token Keluar tidak boleh kosong!";
-          errBox.classList.remove("hidden");
-          return;
-        }
-
-        btn.disabled = true;
-        btn.innerHTML =
-          '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Mengirim...';
-
-        try {
-          // Ambil token_keluar terbaru dari database
-          const { data: cfgRows } = await db
-            .from("ujian_config")
-            .select("token_keluar, tampilkan_nilai")
-            .eq("kode", currentExamConfig.kodeUjian)
-            .limit(1);
-
-          var tokenKeluarDB =
-            cfgRows && cfgRows.length > 0
-              ? sanitizeTokenKeluar(cfgRows[0].token_keluar)
-              : currentExamConfig.tokenKeluar;
-
-          if (
-            tokenKeluarDB !== "" &&
-            tokenKeluar.toUpperCase() !== tokenKeluarDB
-          ) {
-            btn.disabled = false;
-            btn.innerHTML = "Kirim Jawaban & Akhiri Ujian";
-            errBox.innerText =
-              "Token Keluar SALAH! Minta token keluar kepada pengawas.";
-            errBox.classList.remove("hidden");
-            return;
-          }
-
-          var res = await prosesSelesaiUjianSupabase(
-            currentUserData.username,
-            currentUserData.nama,
-            currentUserData.kelas,
-            currentExamConfig.kodeUjian,
-            currentUserData.jenjang,
-            2,
-          );
-
-          btn.disabled = false;
-          btn.innerHTML = "Kirim Jawaban & Akhiri Ujian";
-
-          if (res.success) {
-            isExamActive = false;
-            clearStudentExamSession();
-            releaseScreenWakeLock();
-            if (timerInterval) clearInterval(timerInterval);
-            if (forceStopPollTimer) clearInterval(forceStopPollTimer);
-
-            document.getElementById("examPage").classList.add("hidden");
-            showLogin("murid");
-
-            var scoreBox = document.getElementById("finishScoreBanner");
-            if (res.tampilkanNilai === "Y") {
-              scoreBox.innerHTML =
-                '<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> Ujian Selesai! Nilai Akhir Anda: <span class="text-base font-extrabold text-indigo-700">' +
-                res.nilai +
-                "</span>";
-            } else {
-              scoreBox.innerHTML =
-                '<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> Jawaban Anda berhasil dikirim dan ujian telah diakhiri.';
-            }
-            scoreBox.classList.remove("hidden");
-            currentUserData = null;
-            currentExamConfig = null;
-            jawabanSiswa = {};
-          }
-        } catch (err) {
-          btn.disabled = false;
-          btn.innerHTML = "Kirim Jawaban & Akhiri Ujian";
-          errBox.innerText = "Gagal mengirim jawaban: " + err.message;
-          errBox.classList.remove("hidden");
-        }
-      }
-
       // ================= ADMIN & GURU PANEL TABS =================
       function switchTab(id) {
         var isGuru = currentUserData && currentUserData.role === "guru";
@@ -4183,7 +2587,7 @@
                 ' <button type="button" onclick="eksekusiForceStopSiswa(\'' +
                 u.username +
                 "', '" +
-                (u.nama || "").toString().replace(/'/g, "\'") +
+                (u.nama || "").toString().replace(/'/g, "\\'") +
                 "', '" +
                 (u.jenjang || "").toString().trim() +
                 '\')" class="bg-rose-700 hover:bg-rose-800 text-white px-3 py-1 rounded text-xs font-bold ml-1">Yakin Hentikan?</button>' +
@@ -4822,7 +3226,7 @@
           '<span><i class="fa-solid fa-triangle-exclamation mr-1.5 text-rose-600"></i>' +
           "PERINGATAN: Hentikan paksa sesi <strong>" +
           kodeUjian +
-          "</strong>? Semua peserta aktif akan di-submit otomatis & sesi dinonaktifkan.</span>" +
+          "</strong>? Semua peserta aktif akan di-submit otomatis &amp; sesi dinonaktifkan.</span>" +
           '<div class="flex items-center gap-2 shrink-0">' +
           '<button type="button" onclick="eksekusiForceStopSesi(' +
           row +
@@ -4867,7 +3271,7 @@
             var u = activeUsers[i];
             var jSiswa = normalizeJenjang(u.jenjang || "");
             if (jenjangTarget === "SEMUA" || jSiswa === jenjangTarget) {
-              await prosesSelesaiUjianSupabase(
+              await rekapNilaiForceStop(
                 u.username,
                 u.nama,
                 u.kelas,
@@ -4952,7 +3356,7 @@
           var kelasSiswa = uObj ? uObj.kelas : "";
 
           if (kodeUjian) {
-            await prosesSelesaiUjianSupabase(
+            await rekapNilaiForceStop(
               username,
               nama,
               kelasSiswa,
@@ -5056,7 +3460,7 @@
         pendingForceStopUser = null;
 
         document.getElementById("adminPage").classList.add("hidden");
-        showLogin("murid");
+        resetLoginForm();
       }
 
       // ================= EDITOR & BANK SOAL FUNCTIONS =================
@@ -5352,9 +3756,8 @@
         }
       }
 
-      window.addEventListener("DOMContentLoaded", async function () {
+      window.addEventListener("DOMContentLoaded", function () {
         try {
-          // 1. Cek sesi Admin / Guru terlebih dahulu
           var savedSessionRaw = sessionStorage.getItem("cbt_admin_session");
           if (savedSessionRaw) {
             var parsed = JSON.parse(savedSessionRaw);
@@ -5379,89 +3782,9 @@
               return;
             }
           }
+        } catch (e) {}
 
-          // 2. Cek sesi Ujian Siswa yang sedang berlangsung (jika halaman tidak sengaja di-refresh)
-          var savedStudentRaw = sessionStorage.getItem("cbt_student_session");
-          if (savedStudentRaw) {
-            var st = JSON.parse(savedStudentRaw);
-            if (
-              st &&
-              st.userData &&
-              st.examConfig &&
-              st.listSoal &&
-              st.listSoal.length > 0
-            ) {
-              const { data: uRows } = await db
-                .from("users")
-                .select("status_blokir, status_login")
-                .eq("username", st.userData.username)
-                .limit(1);
-
-              const { data: cRows } = await db
-                .from("ujian_config")
-                .select("status")
-                .eq("kode", st.examConfig.kodeUjian)
-                .limit(1);
-
-              var usrDb = uRows && uRows.length > 0 ? uRows[0] : null;
-              var cfgDb = cRows && cRows.length > 0 ? cRows[0] : null;
-
-              if (
-                usrDb &&
-                (parseInt(usrDb.status_blokir) || 0) === 0 &&
-                cfgDb &&
-                isStatusAktif(cfgDb.status)
-              ) {
-                var sisaDetikBaru = Math.floor(
-                  (st.endTimeMs - Date.now()) / 1000,
-                );
-                if (sisaDetikBaru > 0) {
-                  currentUserData = st.userData;
-                  currentExamConfig = st.examConfig;
-                  currentExamConfig.sisaDetik = sisaDetikBaru;
-                  listSoal = st.listSoal;
-                  jawabanSiswa = st.jawabanSiswa || {};
-                  currentIndex = st.currentIndex || 0;
-
-                  await db
-                    .from("users")
-                    .update({ status_login: 1 })
-                    .eq("username", currentUserData.username);
-
-                  document.getElementById("loginPage").classList.add("hidden");
-                  document
-                    .getElementById("modalKonfirmasi")
-                    .classList.add("hidden");
-                  document
-                    .getElementById("examPage")
-                    .classList.remove("hidden");
-                  document.getElementById("examTitle").innerText =
-                    currentExamConfig.namaUjian;
-                  document.getElementById("studentNameDisplay").innerText =
-                    currentUserData.nama;
-                  document.getElementById("studentClassDisplay").innerText =
-                    currentUserData.kelas;
-
-                  isExamActive = true;
-                  requestScreenWakeLock();
-                  renderQuestion(currentIndex);
-                  renderNavigator();
-                  startTimer(sisaDetikBaru);
-                  startForceStopMonitor();
-                  return;
-                } else {
-                  clearStudentExamSession();
-                }
-              } else {
-                clearStudentExamSession();
-              }
-            }
-          }
-        } catch (e) {
-          clearStudentExamSession();
-        }
-
-        showLogin("murid");
+        resetLoginForm();
       });
     </script>
   </body>
