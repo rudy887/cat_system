@@ -1,0 +1,1319 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Preview & Simulasi Soal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      .rich-content b,
+      .rich-content strong {
+        font-weight: 700;
+      }
+      .rich-content i,
+      .rich-content em {
+        font-style: italic;
+      }
+      .rich-content u {
+        text-decoration: underline;
+      }
+      .rich-content s,
+      .rich-content strike,
+      .rich-content del {
+        text-decoration: line-through;
+        color: #e11d48;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-slate-100 font-sans text-slate-800 min-h-screen flex flex-col"
+  >
+    <!-- HALAMAN PILIH MAPEL & JENJANG (TANPA LOGIN) -->
+    <div id="setupPage" class="flex-grow flex items-center justify-center p-4">
+      <div
+        class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-200"
+      >
+        <div class="text-center mb-5">
+          <div class="flex items-center justify-center mx-auto mb-3">
+            <img
+              src="https://drive.google.com/thumbnail?id=1VLtRivK_4Fx5E_SsNgZEfNwDmMUFBe6s&sz=w1000"
+              alt="Logo"
+              style="
+                width: 75px;
+                height: 75px;
+                min-width: 75px;
+                object-fit: contain;
+              "
+            />
+          </div>
+          <h1 class="text-lg font-bold text-slate-900 leading-snug">
+            PREVIEW &amp; SIMULASI SOAL<br />SMPN 13 KENDARI
+          </h1>
+          <p class="text-xs text-slate-500 mt-1">
+            Mode Pratinjau Virtual (Tidak Menyimpan ke Database)
+          </p>
+        </div>
+
+        <form onsubmit="mulaiPreviewSoal(event)" class="space-y-4">
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label class="block text-xs font-bold text-slate-700"
+                >Mata Pelajaran</label
+              >
+              <button
+                type="button"
+                onclick="muatDaftarMapel()"
+                class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800"
+              >
+                <i class="fa-solid fa-rotate-right mr-1"></i>Segarkan Mapel
+              </button>
+            </div>
+            <select
+              id="selectMapel"
+              required
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white font-semibold text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            >
+              <option value="">Memuat daftar mata pelajaran...</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1"
+                >Jenjang Kelas</label
+              >
+              <select
+                id="selectJenjang"
+                required
+                class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white font-semibold text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              >
+                <option value="VII">Kelas VII</option>
+                <option value="VIII">Kelas VIII</option>
+                <option value="IX">Kelas IX</option>
+                <option value="SEMUA">SEMUA Jenjang</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1"
+                >Durasi Simulasi (Menit)</label
+              >
+              <input
+                type="number"
+                id="inputDurasi"
+                value="60"
+                min="1"
+                max="240"
+                required
+                class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-semibold text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div
+            class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2"
+          >
+            <p class="text-[11px] font-bold text-slate-600 uppercase">
+              Pengaturan Acak Virtual
+            </p>
+            <div class="flex items-center justify-between text-xs">
+              <label
+                for="checkAcakSoal"
+                class="font-semibold text-slate-700 cursor-pointer"
+                >Acak Urutan Soal</label
+              >
+              <input
+                type="checkbox"
+                id="checkAcakSoal"
+                class="w-4 h-4 rounded text-indigo-600 cursor-pointer"
+              />
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <label
+                for="checkAcakOpsi"
+                class="font-semibold text-slate-700 cursor-pointer"
+                >Acak Pilihan Jawaban (Opsi)</label
+              >
+              <input
+                type="checkbox"
+                id="checkAcakOpsi"
+                class="w-4 h-4 rounded text-indigo-600 cursor-pointer"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            id="btnMulaiPreview"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl shadow-lg transition text-sm"
+          >
+            <i class="fa-solid fa-eye mr-1.5"></i> Tampilkan Soal
+          </button>
+        </form>
+
+        <div
+          id="setupError"
+          class="mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 text-center font-semibold hidden"
+        ></div>
+      </div>
+    </div>
+
+    <!-- MODAL HASIL SIMULASI VIRTUAL -->
+    <div
+      id="modalHasilSimulasi"
+      class="fixed inset-0 bg-slate-900 bg-opacity-70 hidden flex items-center justify-center p-4 z-50"
+    >
+      <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl">
+        <div class="text-center mb-4">
+          <div
+            class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2 text-xl"
+          >
+            <i class="fa-solid fa-clipboard-check"></i>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900">
+            Hasil Simulasi Virtual
+          </h3>
+          <p id="hasilSubInfo" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+
+        <div
+          class="bg-indigo-50 p-4 rounded-xl border border-indigo-100 text-center mb-4"
+        >
+          <span class="text-xs text-slate-500 block">Nilai Simulasi</span>
+          <span
+            id="hasilNilaiAkhir"
+            class="text-3xl font-extrabold text-indigo-700"
+            >0</span
+          >
+          <div
+            class="grid grid-cols-3 gap-2 pt-3 mt-3 border-t border-indigo-100 text-xs"
+          >
+            <div>
+              <span class="text-slate-500 block">Terjawab</span>
+              <strong id="hasilTerjawab" class="text-slate-800">0/0</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Skor</span>
+              <strong id="hasilSkorDetail" class="text-emerald-700">0/0</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Status</span>
+              <strong class="text-amber-700">Virtual</strong>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-400 text-center mb-4">
+          Data ini bersifat sementara (virtual) dan tidak disimpan ke database.
+        </p>
+
+        <div class="flex gap-2">
+          <button
+            type="button"
+            onclick="tutupModalHasil()"
+            class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-xs hover:bg-slate-50"
+          >
+            Lihat Kembali Soal
+          </button>
+          <button
+            type="button"
+            onclick="kembaliKePengaturan()"
+            class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold shadow text-xs"
+          >
+            Pilih Mapel Lain
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HALAMAN PREVIEW UJIAN -->
+    <div id="examPage" class="hidden flex-grow flex flex-col">
+      <header
+        class="bg-white border-b border-slate-200 px-4 md:px-6 py-3 flex flex-wrap justify-between items-center gap-2 shadow-sm sticky top-0 z-30"
+      >
+        <div>
+          <div class="flex items-center gap-2">
+            <h2
+              id="examTitle"
+              class="font-bold text-base md:text-lg text-slate-900"
+            >
+              Preview Soal
+            </h2>
+            <span
+              class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase"
+              >Mode Virtual</span
+            >
+          </div>
+          <p class="text-xs text-slate-500">
+            Jenjang: <strong id="previewJenjangDisplay"></strong> •
+            <span id="previewAcakDisplay"></span>
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="btnReloadSoal"
+            onclick="reloadSoalVirtual()"
+            title="Muat ulang soal dari database"
+            class="bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 px-3 py-1.5 rounded-xl font-bold text-xs md:text-sm flex items-center transition"
+          >
+            <i class="fa-solid fa-rotate mr-1.5"></i>
+            <span>Muat Ulang</span>
+          </button>
+          <div
+            class="bg-rose-50 border border-rose-200 px-3.5 py-1.5 rounded-xl text-rose-700 font-mono font-bold text-sm flex items-center"
+          >
+            <i class="fa-solid fa-stopwatch mr-2"></i>
+            <span id="timerDisplay">00:00:00</span>
+          </div>
+          <button
+            type="button"
+            onclick="kembaliKePengaturan()"
+            class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-xl font-bold text-xs md:text-sm transition"
+          >
+            <i class="fa-solid fa-arrow-left mr-1"></i> Ganti Mapel
+          </button>
+        </div>
+      </header>
+
+      <div
+        class="flex-grow flex flex-col lg:flex-row items-start p-4 gap-4 max-w-7xl mx-auto w-full"
+      >
+        <div
+          class="flex-1 min-w-0 w-full bg-white rounded-2xl p-5 md:p-7 shadow-sm border border-slate-200 flex flex-col justify-between"
+        >
+          <div>
+            <div
+              class="flex justify-between items-center border-b border-slate-100 pb-3 mb-5"
+            >
+              <div class="flex items-center gap-2">
+                <span
+                  id="questionNumberBadge"
+                  class="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg"
+                  >Soal 1</span
+                >
+                <span
+                  id="questionMetaBadge"
+                  class="bg-slate-100 text-slate-600 text-[11px] font-mono px-2.5 py-1 rounded-lg"
+                ></span>
+              </div>
+              <label
+                class="flex items-center space-x-2 cursor-pointer bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg text-xs font-bold text-amber-700"
+              >
+                <input
+                  type="checkbox"
+                  id="checkRagu"
+                  onchange="toggleRagu(this)"
+                  class="w-4 h-4 rounded text-amber-600"
+                />
+                <span>Ragu-ragu</span>
+              </label>
+            </div>
+            <div id="questionImageContainer" class="mb-5 hidden text-center">
+              <img
+                id="questionImage"
+                class="max-h-64 rounded-xl border inline-block shadow-sm"
+              />
+            </div>
+            <div
+              id="questionText"
+              class="rich-content text-slate-900 text-base md:text-lg font-normal mb-4 leading-relaxed whitespace-pre-line break-words"
+            ></div>
+            <p
+              id="questionInstruction"
+              class="text-xs italic text-slate-500 mb-3 flex items-center gap-1.5"
+            ></p>
+            <div id="answerOptions" class="space-y-3 mb-6"></div>
+
+            <!-- TOMBOL SELESAI SIMULASI (MUNCUL DI SOAL TERAKHIR) -->
+            <div
+              id="selesaiSimulasiContainer"
+              class="mt-4 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl hidden flex flex-wrap items-center justify-between gap-2"
+            >
+              <span class="text-xs font-semibold text-emerald-900">
+                <i class="fa-solid fa-flag-checkered mr-1.5"></i> Anda berada di
+                soal terakhir. Klik tombol di samping untuk menghitung nilai
+                virtual.
+              </span>
+              <button
+                type="button"
+                onclick="selesaiSimulasiVirtual(false)"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-bold text-xs shadow transition"
+              >
+                Selesai &amp; Hitung Nilai Virtual
+              </button>
+            </div>
+          </div>
+
+          <div
+            class="flex justify-between items-center border-t border-slate-100 pt-4 mt-5"
+          >
+            <button
+              type="button"
+              onclick="prevQuestion()"
+              id="btnPrev"
+              class="px-5 py-2.5 rounded-xl border font-semibold text-slate-700 text-sm disabled:opacity-40"
+            >
+              Sebelumnya
+            </button>
+            <button
+              type="button"
+              onclick="nextQuestion()"
+              id="btnNext"
+              class="px-6 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm shadow"
+            >
+              Selanjutnya
+            </button>
+          </div>
+        </div>
+
+        <!-- KARTU SOAL & NAVIGASI -->
+        <div
+          class="w-full lg:w-80 lg:shrink-0 lg:sticky lg:top-20 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between space-y-4"
+        >
+          <div>
+            <h3
+              class="font-bold text-slate-900 mb-3 border-b pb-2 text-sm flex justify-between items-center"
+            >
+              <span>Kartu Soal</span
+              ><span
+                id="progressCount"
+                class="text-xs font-normal text-slate-500"
+                >0/0</span
+              >
+            </h3>
+            <div
+              id="navGrid"
+              class="grid grid-cols-5 gap-2 max-h-72 overflow-y-auto p-1"
+            ></div>
+          </div>
+
+          <div
+            class="grid grid-cols-3 gap-1.5 text-[11px] text-slate-600 pt-2 border-t"
+          >
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span>
+              <span>Dijawab</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded bg-amber-400 inline-block"></span>
+              <span>Ragu</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded bg-slate-200 inline-block"></span>
+              <span>Kosong</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onclick="selesaiSimulasiVirtual(false)"
+            class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold text-xs shadow transition"
+          >
+            <i class="fa-solid fa-check-double mr-1"></i> Selesai &amp; Cek Skor
+            Virtual
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ==========================================
+      // KONFIGURASI SUPABASE (READ-ONLY BANK SOAL)
+      // ==========================================
+      const SUPABASE_URL = "https://eflerjqcninpreghkren.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_907ndy6WF-8GbgsXPKnJ8w_ROSAeeEL";
+      const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+      var DAFTAR_MAPEL_BAKU = [
+        "Pendidikan Agama Islam",
+        "Pendidikan Agama Kristen",
+        "Pendidikan Agama Hindu",
+        "Matematika",
+        "Bahasa Indonesia",
+        "Ilmu Pengetahuan Alam",
+        "Bahasa Inggris",
+        "Ilmu Pengetahuan Sosial",
+        "Pendidikan Pancasila",
+        "Pendidikan Jasmani, Olahraga, dan Kesehatan",
+        "Teknologi Informasi dan Komunikasi",
+        "Prakarya",
+        "Seni Tari",
+        "Bimbingan Konseling",
+        "Bahasa Tolaki",
+      ];
+
+      // State Virtual Temporary (Hanya di memori browser, tidak dikirim ke DB)
+      var previewConfig = {
+        mapel: "",
+        jenjang: "VII",
+        durasiMenit: 60,
+        acakSoal: false,
+        acakOpsi: false,
+      };
+      var listSoal = [];
+      var currentIndex = 0;
+      var jawabanVirtual = {};
+      var timerInterval = null;
+      var isPreviewActive = false;
+      var lastSoalDebugInfo = "";
+
+      // ==========================================
+      // HELPER NORMALISASI & ACAK
+      // ==========================================
+      function normalizeJenjang(val) {
+        if (val === undefined || val === null) return "";
+        var s = val
+          .toString()
+          .trim()
+          .toUpperCase()
+          .replace(/^KELAS\s+/i, "")
+          .replace(/^TINGKAT\s+/i, "")
+          .trim();
+
+        var mapRomawi = {
+          VII: "7",
+          VIII: "8",
+          IX: "9",
+          X: "10",
+          XI: "11",
+          XII: "12",
+        };
+        if (mapRomawi[s]) return mapRomawi[s];
+
+        var matchDigit = s.match(/^(7|8|9|10|11|12)/);
+        if (matchDigit) return matchDigit[1];
+
+        var matchRom = s.match(/^(XII|XI|X|IX|VIII|VII)/);
+        if (matchRom && mapRomawi[matchRom[1]]) return mapRomawi[matchRom[1]];
+
+        return s;
+      }
+
+      function isJenjangMatch(jenjangSoalRaw, jenjangDipilihRaw) {
+        var jDipilih = normalizeJenjang(jenjangDipilihRaw || "SEMUA");
+        if (!jDipilih || jDipilih === "SEMUA" || jDipilih === "ALL")
+          return true;
+
+        var jSoal = normalizeJenjang(jenjangSoalRaw || "SEMUA");
+        if (!jSoal || jSoal === "SEMUA" || jSoal === "ALL") return true;
+
+        var daftarJenjang = jSoal.split(",").map(function (item) {
+          return normalizeJenjang(item);
+        });
+        return daftarJenjang.indexOf(jDipilih) > -1;
+      }
+
+      function shuffleArray(array) {
+        var arr = array.slice();
+        for (var i = arr.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var temp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = temp;
+        }
+        return arr;
+      }
+
+      function showInlineMessage(elementId, message, type) {
+        var el = document.getElementById(elementId);
+        if (!el) return;
+        el.className = "mt-4 p-3 rounded-xl text-xs font-semibold text-center";
+        if (type === "success") {
+          el.classList.add(
+            "bg-emerald-50",
+            "border",
+            "border-emerald-200",
+            "text-emerald-700",
+          );
+        } else if (type === "warning") {
+          el.classList.add(
+            "bg-amber-50",
+            "border",
+            "border-amber-200",
+            "text-amber-800",
+          );
+        } else {
+          el.classList.add(
+            "bg-rose-50",
+            "border",
+            "border-rose-200",
+            "text-rose-700",
+          );
+        }
+        el.innerText = message;
+        el.classList.remove("hidden");
+      }
+
+      function hideInlineMessage(elementId) {
+        var el = document.getElementById(elementId);
+        if (el) el.classList.add("hidden");
+      }
+
+      function sanitizeRichHtml(raw) {
+        if (!raw) return "";
+        var temp = document.createElement("div");
+        temp.innerHTML = raw;
+
+        function cleanNode(node) {
+          var allowed = [
+            "B",
+            "I",
+            "U",
+            "S",
+            "BR",
+            "STRONG",
+            "EM",
+            "STRIKE",
+            "DEL",
+          ];
+          var children = Array.from(node.childNodes);
+          children.forEach(function (child) {
+            if (child.nodeType === 1) {
+              if (allowed.indexOf(child.tagName) === -1) {
+                cleanNode(child);
+                while (child.firstChild) {
+                  node.insertBefore(child.firstChild, child);
+                }
+                node.removeChild(child);
+              } else {
+                while (child.attributes.length > 0) {
+                  child.removeAttribute(child.attributes[0].name);
+                }
+                cleanNode(child);
+              }
+            }
+          });
+        }
+        cleanNode(temp);
+        return temp.innerHTML;
+      }
+
+      // ==========================================
+      // 1. MUAT DAFTAR MATA PELAJARAN DARI SUPABASE
+      // ==========================================
+      async function muatDaftarMapel() {
+        var sel = document.getElementById("selectMapel");
+        var prevVal = sel.value;
+        sel.innerHTML =
+          '<option value="">Memuat daftar mata pelajaran...</option>';
+
+        var mapelSet = DAFTAR_MAPEL_BAKU.slice();
+
+        try {
+          const { data: rows } = await db.from("soal").select("mapel");
+          if (rows && rows.length > 0) {
+            rows.forEach(function (r) {
+              var m = (r.mapel || "").toString().trim();
+              if (m !== "") {
+                var exists = mapelSet.some(function (item) {
+                  return item.toLowerCase() === m.toLowerCase();
+                });
+                if (!exists) mapelSet.push(m);
+              }
+            });
+          }
+        } catch (e) {}
+
+        var html = '<option value="">-- Pilih Mata Pelajaran --</option>';
+        mapelSet.forEach(function (m) {
+          var selected =
+            prevVal && prevVal.toLowerCase() === m.toLowerCase()
+              ? "selected"
+              : "";
+          html +=
+            '<option value="' + m + '" ' + selected + ">" + m + "</option>";
+        });
+        sel.innerHTML = html;
+      }
+
+      // ==========================================
+      // 2. AMBIL SOAL DARI SUPABASE (READ-ONLY)
+      // ==========================================
+      async function fetchQuestionsFromSupabase(
+        namaMapel,
+        jenjangDipilih,
+        isAcakSoal,
+        isAcakOpsi,
+      ) {
+        lastSoalDebugInfo = "";
+        const { data: soalRows, error } = await db
+          .from("soal")
+          .select("*")
+          .order("id_soal", { ascending: true });
+
+        if (error) {
+          lastSoalDebugInfo = "Error DB tabel 'soal': " + error.message;
+          return [];
+        }
+        if (!soalRows || soalRows.length === 0) {
+          lastSoalDebugInfo =
+            "Tabel 'soal' di database masih kosong (0 baris).";
+          return [];
+        }
+
+        var targetMapel = (namaMapel || "").toString().trim().toLowerCase();
+        var jenjangTersedia = {};
+        var soalList = [];
+
+        soalRows.forEach(function (s, idx) {
+          var rowMapelRaw = s.mapel || s.mata_pelajaran || s.nama_ujian || "";
+          var rowMapel = rowMapelRaw.toString().trim().toLowerCase();
+
+          var mapelCocok = rowMapel === targetMapel;
+
+          if (mapelCocok && rowMapel !== "") {
+            var jenjangSoal = s.kelas || s.jenjang || s.tingkat || "SEMUA";
+            jenjangTersedia[jenjangSoal] = true;
+
+            if (isJenjangMatch(jenjangSoal, jenjangDipilih)) {
+              var jenis = (s.jenis || s.tipe || "single")
+                .toString()
+                .trim()
+                .toLowerCase();
+              var rawOpsi = [
+                { key: "A", val: s.opsi_a },
+                { key: "B", val: s.opsi_b },
+                { key: "C", val: s.opsi_c },
+                { key: "D", val: s.opsi_d },
+                { key: "E", val: s.opsi_e },
+              ].filter(function (o) {
+                return o.val !== "" && o.val !== null && o.val !== undefined;
+              });
+
+              if (isAcakOpsi && (jenis === "single" || jenis === "multiple")) {
+                rawOpsi = shuffleArray(rawOpsi);
+              }
+
+              soalList.push({
+                idSoal: s.id_soal || s.id || "SOAL_" + (idx + 1),
+                kelasSoal: jenjangSoal,
+                jenisSoal: jenis,
+                bobot: parseFloat(s.bobot) || 1,
+                pertanyaan: s.pertanyaan || s.soal || "",
+                gambarSoal: s.gambar || s.gambar_soal || "",
+                opsi: rawOpsi,
+                kunci: (s.kunci || s.kunci_jawaban || "").toString().trim(),
+              });
+            }
+          }
+        });
+
+        if (soalList.length === 0) {
+          var listJ =
+            Object.keys(jenjangTersedia).join(", ") ||
+            "(tidak ada soal untuk mapel ini)";
+          lastSoalDebugInfo =
+            "Jenjang yang tersedia untuk mapel '" +
+            namaMapel +
+            "': [" +
+            listJ +
+            "]";
+        }
+
+        if (isAcakSoal) {
+          soalList = shuffleArray(soalList);
+        }
+
+        return soalList;
+      }
+
+      // ==========================================
+      // 3. MULAI PREVIEW & SIMULASI VIRTUAL
+      // ==========================================
+      async function mulaiPreviewSoal(e) {
+        e.preventDefault();
+        hideInlineMessage("setupError");
+
+        var mapelVal = document.getElementById("selectMapel").value.trim();
+        var jenjangVal = document.getElementById("selectJenjang").value.trim();
+        var durasiVal =
+          parseInt(document.getElementById("inputDurasi").value, 10) || 60;
+        var acakSoalVal = document.getElementById("checkAcakSoal").checked;
+        var acakOpsiVal = document.getElementById("checkAcakOpsi").checked;
+
+        if (!mapelVal) {
+          showInlineMessage(
+            "setupError",
+            "Silakan pilih Mata Pelajaran terlebih dahulu!",
+            "error",
+          );
+          return;
+        }
+
+        var btn = document.getElementById("btnMulaiPreview");
+        btn.disabled = true;
+        btn.innerHTML =
+          '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Memuat Soal...';
+
+        try {
+          var soalLoaded = await fetchQuestionsFromSupabase(
+            mapelVal,
+            jenjangVal,
+            acakSoalVal,
+            acakOpsiVal,
+          );
+
+          btn.disabled = false;
+          btn.innerHTML =
+            '<i class="fa-solid fa-eye mr-1.5"></i> Tampilkan Soal';
+
+          if (soalLoaded.length === 0) {
+            showInlineMessage(
+              "setupError",
+              "Soal tidak ditemukan untuk Mapel '" +
+                mapelVal +
+                "' Jenjang " +
+                jenjangVal +
+                ". " +
+                lastSoalDebugInfo,
+              "error",
+            );
+            return;
+          }
+
+          previewConfig = {
+            mapel: mapelVal,
+            jenjang: jenjangVal,
+            durasiMenit: durasiVal,
+            acakSoal: acakSoalVal,
+            acakOpsi: acakOpsiVal,
+          };
+
+          listSoal = soalLoaded;
+          jawabanVirtual = {};
+          currentIndex = 0;
+
+          document.getElementById("setupPage").classList.add("hidden");
+          document.getElementById("modalHasilSimulasi").classList.add("hidden");
+          document.getElementById("examPage").classList.remove("hidden");
+
+          document.getElementById("examTitle").innerText = previewConfig.mapel;
+          document.getElementById("previewJenjangDisplay").innerText =
+            previewConfig.jenjang;
+          document.getElementById("previewAcakDisplay").innerText =
+            "Acak Soal: " +
+            (previewConfig.acakSoal ? "Ya" : "Tidak") +
+            " | Acak Opsi: " +
+            (previewConfig.acakOpsi ? "Ya" : "Tidak");
+
+          isPreviewActive = true;
+          var endTimeMs = Date.now() + previewConfig.durasiMenit * 60 * 1000;
+          renderQuestion(0);
+          renderNavigator();
+          startTimer(endTimeMs);
+        } catch (err) {
+          btn.disabled = false;
+          btn.innerHTML =
+            '<i class="fa-solid fa-eye mr-1.5"></i> Tampilkan Soal';
+          showInlineMessage(
+            "setupError",
+            "Gagal memuat soal: " + err.message,
+            "error",
+          );
+        }
+      }
+
+      async function reloadSoalVirtual() {
+        if (!isPreviewActive) return;
+
+        var btn = document.getElementById("btnReloadSoal");
+        var defaultHtml =
+          '<i class="fa-solid fa-rotate mr-1.5"></i><span>Muat Ulang</span>';
+        var defaultClass =
+          "bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 px-3 py-1.5 rounded-xl font-bold text-xs md:text-sm flex items-center transition";
+        var successClass =
+          "bg-emerald-50 border border-emerald-300 text-emerald-700 px-3 py-1.5 rounded-xl font-bold text-xs md:text-sm flex items-center transition";
+        var errorClass =
+          "bg-rose-50 border border-rose-300 text-rose-700 px-3 py-1.5 rounded-xl font-bold text-xs md:text-sm flex items-center transition";
+
+        btn.disabled = true;
+        btn.className = defaultClass;
+        btn.innerHTML =
+          '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i><span>Memuat...</span>';
+
+        var urutanIdLama = listSoal.map(function (s) {
+          return s.idSoal;
+        });
+        var soalAktifId = listSoal[currentIndex]
+          ? listSoal[currentIndex].idSoal
+          : null;
+
+        try {
+          var soalSegar = await fetchQuestionsFromSupabase(
+            previewConfig.mapel,
+            previewConfig.jenjang,
+            false,
+            previewConfig.acakOpsi,
+          );
+
+          btn.disabled = false;
+
+          if (soalSegar && soalSegar.length > 0) {
+            var soalBaruMap = {};
+            soalSegar.forEach(function (s) {
+              soalBaruMap[s.idSoal] = s;
+            });
+
+            var hasilUrut = [];
+            urutanIdLama.forEach(function (id) {
+              if (soalBaruMap[id]) {
+                hasilUrut.push(soalBaruMap[id]);
+                delete soalBaruMap[id];
+              }
+            });
+            for (var sisaId in soalBaruMap) {
+              hasilUrut.push(soalBaruMap[sisaId]);
+            }
+
+            listSoal = hasilUrut;
+
+            var idxBaru = listSoal.findIndex(function (s) {
+              return s.idSoal === soalAktifId;
+            });
+            if (idxBaru === -1)
+              idxBaru = Math.min(currentIndex, listSoal.length - 1);
+
+            renderQuestion(idxBaru);
+            renderNavigator();
+
+            btn.className = successClass;
+            btn.innerHTML =
+              '<i class="fa-solid fa-rotate mr-1.5"></i><span>Muat Ulang</span><i class="fa-solid fa-circle-check ml-1.5 text-emerald-600"></i>';
+
+            setTimeout(function () {
+              btn.className = defaultClass;
+              btn.innerHTML = defaultHtml;
+            }, 2500);
+          } else {
+            btn.className = errorClass;
+            btn.innerHTML =
+              '<i class="fa-solid fa-triangle-exclamation mr-1.5"></i><span>Gagal</span>';
+            setTimeout(function () {
+              btn.className = defaultClass;
+              btn.innerHTML = defaultHtml;
+            }, 2500);
+          }
+        } catch (err) {
+          btn.disabled = false;
+          btn.className = errorClass;
+          btn.innerHTML =
+            '<i class="fa-solid fa-triangle-exclamation mr-1.5"></i><span>Error</span>';
+          setTimeout(function () {
+            btn.className = defaultClass;
+            btn.innerHTML = defaultHtml;
+          }, 2500);
+        }
+      }
+
+      // ==========================================
+      // 4. RENDER SOAL, JAWABAN VIRTUAL & KARTU SOAL
+      // ==========================================
+      function formatOptionContent(rawText) {
+        if (!rawText) return "";
+        if (rawText.indexOf("|") > -1) {
+          var parts = rawText.split("|");
+          var teksHtml = sanitizeRichHtml(parts[0].trim());
+          var teks = teksHtml
+            ? '<div class="rich-content mb-1">' + teksHtml + "</div>"
+            : "";
+          return (
+            "<div>" +
+            teks +
+            '<img src="' +
+            parts[1].trim() +
+            '" class="max-h-24 rounded-lg border shadow-sm"></div>'
+          );
+        } else if (
+          rawText.indexOf("http://") === 0 ||
+          rawText.indexOf("https://") === 0
+        ) {
+          return (
+            '<img src="' +
+            rawText +
+            '" class="max-h-24 rounded-lg border shadow-sm">'
+          );
+        }
+        return (
+          '<span class="rich-content">' + sanitizeRichHtml(rawText) + "</span>"
+        );
+      }
+
+      function getQuestionInstructionText(jenisSoal) {
+        var j = (jenisSoal || "single").toString().trim().toLowerCase();
+        if (j === "multiple") {
+          return "Pilih semua jawaban yang benar (satu atau lebih).";
+        } else if (j === "match") {
+          return "Silakan cocokan pernyataan di sebelah kiri dengan pernyataan di sebelah kanan.";
+        } else if (j === "truefalse") {
+          return "Apakah pernyataan di atas Benar atau Salah.";
+        }
+        return "Pilih salah satu jawaban yang benar.";
+      }
+
+      function isQuestionAnswered(soal) {
+        if (!soal) return false;
+        var ans = jawabanVirtual[soal.idSoal];
+        if (!ans || !ans.jawaban) return false;
+        var jwbStr = ans.jawaban.toString().trim();
+        if (jwbStr === "") return false;
+
+        if (soal.jenisSoal === "match") {
+          var expectedPairs = (soal.opsi || []).filter(function (o) {
+            return o.val && o.val.toString().indexOf("=") > -1;
+          }).length;
+          var answeredPairs = jwbStr.split(";;").filter(function (x) {
+            return x.trim() !== "";
+          }).length;
+          return expectedPairs > 0 && answeredPairs >= expectedPairs;
+        }
+        return true;
+      }
+
+      function renderQuestion(index) {
+        currentIndex = index;
+        var soal = listSoal[index];
+        document.getElementById("questionNumberBadge").innerText =
+          "Soal " + (index + 1) + " / " + listSoal.length;
+
+        var metaBadge = document.getElementById("questionMetaBadge");
+        if (metaBadge) {
+          metaBadge.innerText =
+            soal.idSoal +
+            " • " +
+            soal.jenisSoal.toUpperCase() +
+            " • Bobot " +
+            soal.bobot;
+        }
+
+        document.getElementById("questionText").innerHTML = sanitizeRichHtml(
+          soal.pertanyaan,
+        );
+
+        var instructionEl = document.getElementById("questionInstruction");
+        if (instructionEl) {
+          instructionEl.innerHTML =
+            '<i class="fa-solid fa-circle-info text-indigo-400 not-italic"></i><span>' +
+            getQuestionInstructionText(soal.jenisSoal) +
+            "</span>";
+        }
+
+        var imgContainer = document.getElementById("questionImageContainer");
+        if (soal.gambarSoal) {
+          document.getElementById("questionImage").src = soal.gambarSoal;
+          imgContainer.classList.remove("hidden");
+        } else {
+          imgContainer.classList.add("hidden");
+        }
+
+        var currentAns = jawabanVirtual[soal.idSoal] || {
+          jawaban: "",
+          ragu: false,
+        };
+        document.getElementById("checkRagu").checked = currentAns.ragu;
+
+        var container = document.getElementById("answerOptions");
+        container.innerHTML = "";
+
+        if (soal.jenisSoal === "single") {
+          soal.opsi.forEach(function (optObj, i) {
+            var h = String.fromCharCode(65 + i);
+            var chk = currentAns.jawaban === optObj.key ? "checked" : "";
+            container.innerHTML += `
+              <label class="flex items-start p-3.5 rounded-xl border hover:bg-indigo-50/40 cursor-pointer transition">
+                <input type="radio" name="pilihan" value="${optObj.key}" ${chk} onchange="simpanJawabanVirtual('${soal.idSoal}', '${optObj.key}')" class="mt-1 mr-3">
+                <span class="font-bold mr-2">${h}.</span>
+                <div class="flex-grow">${formatOptionContent(optObj.val)}</div>
+              </label>`;
+          });
+        } else if (soal.jenisSoal === "multiple") {
+          var sa = currentAns.jawaban ? currentAns.jawaban.split(",") : [];
+          soal.opsi.forEach(function (optObj, i) {
+            var h = String.fromCharCode(65 + i);
+            var chk = sa.indexOf(optObj.key) > -1 ? "checked" : "";
+            container.innerHTML += `
+              <label class="flex items-start p-3.5 rounded-xl border hover:bg-indigo-50/40 cursor-pointer transition">
+                <input type="checkbox" name="pilihanMulti" value="${optObj.key}" ${chk} onchange="simpanMultiJawabanVirtual('${soal.idSoal}')" class="mt-1 mr-3">
+                <span class="font-bold mr-2">${h}.</span>
+                <div class="flex-grow">${formatOptionContent(optObj.val)}</div>
+              </label>`;
+          });
+        } else if (soal.jenisSoal === "truefalse") {
+          ["Benar", "Salah"].forEach(function (tf) {
+            var chk = currentAns.jawaban === tf ? "checked" : "";
+            container.innerHTML += `
+              <label class="flex items-center p-3.5 rounded-xl border hover:bg-indigo-50/40 cursor-pointer transition">
+                <input type="radio" name="pilihanTF" value="${tf}" ${chk} onchange="simpanJawabanVirtual('${soal.idSoal}', '${tf}')" class="mr-3">
+                <span class="font-bold">${tf}</span>
+              </label>`;
+          });
+        } else if (soal.jenisSoal === "match") {
+          var pairs = soal.opsi
+            .map(function (o) {
+              return o.val.toString().split("=");
+            })
+            .filter(function (p) {
+              return p.length === 2;
+            });
+          var rightChoices = pairs
+            .map(function (p) {
+              return p[1].trim();
+            })
+            .sort();
+          var savedMap = {};
+          if (currentAns.jawaban) {
+            currentAns.jawaban.split(";;").forEach(function (i) {
+              var kv = i.split("=>");
+              if (kv.length === 2) savedMap[kv[0].trim()] = kv[1].trim();
+            });
+          }
+
+          pairs.forEach(function (pair) {
+            var left = pair[0].trim();
+            var opts = '<option value="">-- Pilih --</option>';
+            rightChoices.forEach(function (rc) {
+              var sel = savedMap[left] === rc ? "selected" : "";
+              opts += `<option value="${rc}" ${sel}>${rc}</option>`;
+            });
+            container.innerHTML += `
+              <div class="flex justify-between items-center p-3 border rounded-xl bg-slate-50 gap-3">
+                <span class="rich-content font-normal">${sanitizeRichHtml(left)}</span>
+                <select data-left="${left}" onchange="simpanMatchVirtual('${soal.idSoal}')" class="match-select border rounded-lg p-2 bg-white text-sm">
+                  ${opts}
+                </select>
+              </div>`;
+          });
+        }
+
+        var selesaiBox = document.getElementById("selesaiSimulasiContainer");
+        if (index === listSoal.length - 1) {
+          document.getElementById("btnNext").classList.add("hidden");
+          if (selesaiBox) selesaiBox.classList.remove("hidden");
+        } else {
+          document.getElementById("btnNext").classList.remove("hidden");
+          if (selesaiBox) selesaiBox.classList.add("hidden");
+        }
+
+        document.getElementById("btnPrev").disabled = index === 0;
+        renderNavigator();
+      }
+
+      // Simpan hanya di memori sementara (tidak menyentuh database)
+      function simpanJawabanVirtual(id, val) {
+        var raguFlag = jawabanVirtual[id] ? jawabanVirtual[id].ragu : false;
+        jawabanVirtual[id] = {
+          jawaban: val,
+          ragu: raguFlag,
+        };
+        renderNavigator();
+      }
+
+      function simpanMultiJawabanVirtual(id) {
+        var vals = Array.from(
+          document.querySelectorAll('input[name="pilihanMulti"]:checked'),
+        )
+          .map(function (cb) {
+            return cb.value;
+          })
+          .join(",");
+        simpanJawabanVirtual(id, vals);
+      }
+
+      function simpanMatchVirtual(id) {
+        var res = [];
+        document.querySelectorAll(".match-select").forEach(function (s) {
+          if (s.value) res.push(s.getAttribute("data-left") + "=>" + s.value);
+        });
+        simpanJawabanVirtual(id, res.join(";;"));
+      }
+
+      function toggleRagu(el) {
+        var id = listSoal[currentIndex].idSoal;
+        if (!jawabanVirtual[id]) {
+          jawabanVirtual[id] = { jawaban: "", ragu: el.checked };
+        } else {
+          jawabanVirtual[id].ragu = el.checked;
+        }
+        renderNavigator();
+      }
+
+      function nextQuestion() {
+        if (currentIndex < listSoal.length - 1)
+          renderQuestion(currentIndex + 1);
+      }
+
+      function prevQuestion() {
+        if (currentIndex > 0) renderQuestion(currentIndex - 1);
+      }
+
+      function renderNavigator() {
+        var grid = document.getElementById("navGrid");
+        grid.innerHTML = "";
+        var count = 0;
+        listSoal.forEach(function (s, i) {
+          var cls = "bg-slate-200 text-slate-700";
+          var ans = jawabanVirtual[s.idSoal];
+          var sudahTerjawab = isQuestionAnswered(s);
+          if (sudahTerjawab) count++;
+          if (ans && ans.ragu) cls = "bg-amber-400 font-bold text-slate-900";
+          else if (sudahTerjawab) cls = "bg-emerald-500 font-bold text-white";
+          if (i === currentIndex) cls += " ring-2 ring-indigo-600";
+          grid.innerHTML +=
+            '<button type="button" onclick="renderQuestion(' +
+            i +
+            ')" class="h-10 rounded-lg text-sm transition ' +
+            cls +
+            '">' +
+            (i + 1) +
+            "</button>";
+        });
+        document.getElementById("progressCount").innerText =
+          count + "/" + listSoal.length;
+      }
+
+      // ==========================================
+      // 5. TIMER MUNDUR & AUTO-SUBMIT VIRTUAL
+      // ==========================================
+      function startTimer(targetEndTimeMs) {
+        if (timerInterval) clearInterval(timerInterval);
+
+        function updateDisplay() {
+          var sec = Math.max(
+            0,
+            Math.floor((targetEndTimeMs - Date.now()) / 1000),
+          );
+          var h = Math.floor(sec / 3600),
+            m = Math.floor((sec % 3600) / 60),
+            s = sec % 60;
+          document.getElementById("timerDisplay").innerText =
+            (h < 10 ? "0" : "") +
+            h +
+            ":" +
+            (m < 10 ? "0" : "") +
+            m +
+            ":" +
+            (s < 10 ? "0" : "") +
+            s;
+
+          if (sec <= 0) {
+            clearInterval(timerInterval);
+            selesaiSimulasiVirtual(true);
+          }
+        }
+
+        updateDisplay();
+        timerInterval = setInterval(updateDisplay, 1000);
+      }
+
+      function hitungSkorButirLokal(soalObj, jwbRaw) {
+        if (!soalObj) return 0;
+        var jwb = (jwbRaw || "").toString().trim();
+        if (jwb === "") return 0;
+        var jenis = soalObj.jenisSoal;
+        var bobot = parseFloat(soalObj.bobot) || 1;
+        var kunci = (soalObj.kunci || "").toString().trim();
+
+        if (jenis === "single" || jenis === "truefalse") {
+          return jwb.toLowerCase() === kunci.toLowerCase() ? bobot : 0;
+        } else if (jenis === "multiple") {
+          var arrK = kunci
+            .toUpperCase()
+            .split(",")
+            .map(function (x) {
+              return x.trim();
+            })
+            .sort()
+            .join(",");
+          var arrJ = jwb
+            .toUpperCase()
+            .split(",")
+            .map(function (x) {
+              return x.trim();
+            })
+            .sort()
+            .join(",");
+          return arrK === arrJ && arrJ !== "" ? bobot : 0;
+        } else if (jenis === "match") {
+          var pairsK = kunci.split(";;").map(function (x) {
+            return x.trim().toLowerCase();
+          });
+          var pairsJ = jwb.split(";;").map(function (x) {
+            return x.trim().toLowerCase();
+          });
+          var benarCount = 0;
+          pairsK.forEach(function (pk) {
+            if (pairsJ.indexOf(pk) > -1) benarCount++;
+          });
+          return pairsK.length > 0
+            ? Math.round((benarCount / pairsK.length) * bobot * 100) / 100
+            : 0;
+        }
+        return 0;
+      }
+
+      function selesaiSimulasiVirtual(isAutoTimeUp) {
+        if (timerInterval) clearInterval(timerInterval);
+
+        var totalBobot = 0;
+        var skorDiperoleh = 0;
+        var terjawabCount = 0;
+
+        listSoal.forEach(function (s) {
+          var bobot = parseFloat(s.bobot) || 1;
+          var ansObj = jawabanVirtual[s.idSoal];
+          var jwb = ansObj ? ansObj.jawaban : "";
+          if (isQuestionAnswered(s)) terjawabCount++;
+          totalBobot += bobot;
+          skorDiperoleh += hitungSkorButirLokal(s, jwb);
+        });
+
+        var nilaiAkhir =
+          totalBobot > 0 ? Math.round((skorDiperoleh / totalBobot) * 100) : 0;
+
+        document.getElementById("hasilSubInfo").innerText =
+          (isAutoTimeUp ? "Waktu Habis (Auto-Submit) • " : "") +
+          previewConfig.mapel +
+          " (Jenjang " +
+          previewConfig.jenjang +
+          ")";
+        document.getElementById("hasilNilaiAkhir").innerText = nilaiAkhir;
+        document.getElementById("hasilTerjawab").innerText =
+          terjawabCount + "/" + listSoal.length;
+        document.getElementById("hasilSkorDetail").innerText =
+          Math.round(skorDiperoleh * 100) / 100 + "/" + totalBobot;
+
+        document
+          .getElementById("modalHasilSimulasi")
+          .classList.remove("hidden");
+      }
+
+      function tutupModalHasil() {
+        document.getElementById("modalHasilSimulasi").classList.add("hidden");
+      }
+
+      function kembaliKePengaturan() {
+        isPreviewActive = false;
+        if (timerInterval) clearInterval(timerInterval);
+        jawabanVirtual = {};
+        listSoal = [];
+        currentIndex = 0;
+
+        document.getElementById("modalHasilSimulasi").classList.add("hidden");
+        document.getElementById("examPage").classList.add("hidden");
+        document.getElementById("setupPage").classList.remove("hidden");
+      }
+
+      // ==========================================
+      // INIT
+      // ==========================================
+      window.addEventListener("DOMContentLoaded", function () {
+        muatDaftarMapel();
+      });
+    </script>
+  </body>
+</html>
