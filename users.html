@@ -98,6 +98,24 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <!-- TOMBOL RESET LOGIN SELURUH SISWA -->
+          <button
+            type="button"
+            onclick="konfirmasiMassal('RESET_LOGIN')"
+            class="bg-amber-500 hover:bg-amber-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition"
+          >
+            <i class="fa-solid fa-right-to-bracket mr-1"></i> Reset Login
+          </button>
+
+          <!-- TOMBOL RESET SEKALIGUS SELURUH SISWA KE AKTIF -->
+          <button
+            type="button"
+            onclick="konfirmasiMassal('RESET_ALL_ACTIVE')"
+            class="bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition"
+          >
+            <i class="fa-solid fa-arrows-rotate mr-1"></i> Reset Semua ke Aktif
+          </button>
+
           <button
             type="button"
             onclick="toggleImportModal()"
@@ -125,6 +143,41 @@
             class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3.5 py-2 rounded-xl text-xs font-bold transition"
           >
             <i class="fa-solid fa-right-from-bracket mr-1"></i> Keluar
+          </button>
+        </div>
+      </div>
+
+      <!-- BANNER KONFIRMASI RESET MASSAL -->
+      <div
+        id="massActionBanner"
+        class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 shadow-sm flex flex-wrap justify-between items-center gap-3"
+      >
+        <div class="flex items-start gap-2.5 text-xs text-amber-900">
+          <i
+            class="fa-solid fa-triangle-exclamation text-amber-600 text-base mt-0.5"
+          ></i>
+          <div>
+            <strong id="massActionTitle" class="block text-sm font-extrabold"
+              >Konfirmasi Aksi Massal</strong
+            >
+            <span id="massActionDesc" class="text-amber-800"></span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="batalMassal()"
+            class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            id="btnConfirmMassAction"
+            onclick="eksekusiMassal()"
+            class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition"
+          >
+            Ya, Lanjutkan
           </button>
         </div>
       </div>
@@ -461,6 +514,7 @@
       let pendingDeleteUsername = null;
       let currentAdminSession = null;
       let parsedExcelRecords = [];
+      let pendingMassActionType = null;
 
       function escapeHtml(str) {
         if (str === null || str === undefined) return "";
@@ -608,6 +662,98 @@
         document.getElementById("mainPanel").classList.add("hidden");
         document.getElementById("authGate").classList.remove("hidden");
         document.getElementById("gatePass").value = "";
+      }
+
+      // ==========================================
+      // AKSI MASSAL: RESET LOGIN & RESET SEMUA KE AKTIF
+      // ==========================================
+      function konfirmasiMassal(actionType) {
+        pendingMassActionType = actionType;
+        const banner = document.getElementById("massActionBanner");
+        const titleEl = document.getElementById("massActionTitle");
+        const descEl = document.getElementById("massActionDesc");
+        const btnConfirm = document.getElementById("btnConfirmMassAction");
+
+        if (actionType === "RESET_LOGIN") {
+          titleEl.innerText = "Konfirmasi Reset Status Login Seluruh Siswa";
+          descEl.innerText =
+            "Semua siswa yang sedang berstatus 'Sedang Login' (status_login = 1) akan direset menjadi Belum Login (status_login = 0). Status Terblokir/Selesai tidak diubah.";
+          btnConfirm.className =
+            "bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition";
+          btnConfirm.innerHTML =
+            '<i class="fa-solid fa-check mr-1"></i> Ya, Reset Login';
+        } else if (actionType === "RESET_ALL_ACTIVE") {
+          titleEl.innerText = "Konfirmasi Reset Seluruh Siswa ke Status Aktif";
+          descEl.innerText =
+            "Seluruh siswa (termasuk yang Terblokir, Selesai, Dihentikan Paksa, maupun Sedang Login) akan dikembalikan ke status Aktif Normal (status_login = 0, status_blokir = 0).";
+          btnConfirm.className =
+            "bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition";
+          btnConfirm.innerHTML =
+            '<i class="fa-solid fa-check mr-1"></i> Ya, Reset Semua ke Aktif';
+        }
+
+        banner.classList.remove("hidden");
+        banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      function batalMassal() {
+        pendingMassActionType = null;
+        document.getElementById("massActionBanner").classList.add("hidden");
+      }
+
+      async function eksekusiMassal() {
+        if (!pendingMassActionType) return;
+        const actionType = pendingMassActionType;
+        const btnConfirm = document.getElementById("btnConfirmMassAction");
+
+        btnConfirm.disabled = true;
+        btnConfirm.innerHTML =
+          '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Memproses...';
+
+        try {
+          if (actionType === "RESET_LOGIN") {
+            const { error } = await db
+              .from("users")
+              .update({ status_login: 0 })
+              .neq("status_login", 0);
+
+            if (error) throw error;
+
+            batalMassal();
+            showNotif(
+              "tableNotif",
+              "Berhasil mereset status login seluruh siswa menjadi 0 (Belum Login).",
+              "success",
+              4000,
+            );
+          } else if (actionType === "RESET_ALL_ACTIVE") {
+            const { error } = await db
+              .from("users")
+              .update({ status_login: 0, status_blokir: 0 })
+              .not("username", "is", null);
+
+            if (error) throw error;
+
+            batalMassal();
+            showNotif(
+              "tableNotif",
+              "Berhasil mereset seluruh siswa kembali ke status Aktif Normal (status_login = 0, status_blokir = 0).",
+              "success",
+              4500,
+            );
+          }
+
+          await loadUsersList();
+        } catch (err) {
+          showNotif(
+            "tableNotif",
+            "Gagal menjalankan reset massal: " + err.message,
+            "error",
+            5000,
+          );
+        } finally {
+          btnConfirm.disabled = false;
+        }
       }
 
       // ==========================================
@@ -1342,3 +1488,4 @@
     </script>
   </body>
 </html>
+```[cite: 12]

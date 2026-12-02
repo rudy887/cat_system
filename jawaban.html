@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CAT System - Manajemen Jawaban Siswa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body
+    class="bg-slate-100 font-sans text-slate-800 min-h-screen flex flex-col"
+  >
+    <!-- HEADER -->
+    <header
+      class="bg-slate-900 text-white px-6 py-4 flex flex-wrap justify-between items-center gap-3 shadow-md"
+    >
+      <div class="flex items-center gap-3">
+        <div
+          class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow"
+        >
+          <i class="fa-solid fa-file-pen text-lg text-white"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">
+            Manajemen Jawaban Siswa
+          </h1>
+          <p class="text-xs text-slate-400">
+            Tabel Supabase:
+            <code class="text-indigo-300 font-mono font-semibold">jawaban</code>
+            • COMPUTER ASSISTED TEST
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onclick="loadJawabanFromSupabase()"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold transition"
+        >
+          <i class="fa-solid fa-rotate mr-1.5"></i> Muat Ulang Database
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="p-4 md:p-6 max-w-7xl mx-auto w-full flex-grow space-y-5">
+      <!-- NOTIFIKASI INLINE -->
+      <div
+        id="notifBox"
+        class="hidden p-3.5 rounded-xl text-xs font-semibold text-center border"
+      ></div>
+
+      <!-- KARTU STATISTIK -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500 block">Total Record Jawaban</span>
+          <strong id="statTotal" class="text-2xl font-extrabold text-slate-900"
+            >0</strong
+          >
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500 block">Siswa Unik Menjawab</span>
+          <strong id="statSiswa" class="text-2xl font-extrabold text-indigo-600"
+            >0</strong
+          >
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500 block">Status Ragu-Ragu</span>
+          <strong id="statRagu" class="text-2xl font-extrabold text-amber-600"
+            >0</strong
+          >
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500 block"
+            >Akumulasi Skor Tampil</span
+          >
+          <strong id="statSkor" class="text-2xl font-extrabold text-emerald-600"
+            >0</strong
+          >
+        </div>
+      </div>
+
+      <!-- TOOLBAR EXPORT JSON, LOAD JSON, SAVE RECORD & FILTER -->
+      <div
+        class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4"
+      >
+        <div
+          class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-4"
+        >
+          <div>
+            <h2 class="font-bold text-base text-slate-900">
+              <i class="fa-solid fa-database text-indigo-600 mr-1.5"></i>
+              Backup &amp; Sinkronisasi JSON Jawaban
+            </h2>
+            <p class="text-xs text-slate-500">
+              Ekspor jawaban siswa ke JSON, muat file JSON, lalu klik
+              <strong>Save Record</strong> untuk memperbarui tabel
+              <code>jawaban</code> di Supabase.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- EXPORT JSON -->
+            <button
+              type="button"
+              onclick="exportJawabanToJSON()"
+              class="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition flex items-center"
+            >
+              <i class="fa-solid fa-file-export mr-1.5"></i> Export JSON
+            </button>
+
+            <!-- LOAD JSON -->
+            <input
+              type="file"
+              id="inputLoadJson"
+              accept=".json,application/json"
+              onchange="handleLoadJSON(event)"
+              class="hidden"
+            />
+            <button
+              type="button"
+              onclick="document.getElementById('inputLoadJson').click()"
+              class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition flex items-center"
+            >
+              <i class="fa-solid fa-folder-open mr-1.5"></i> Load JSON
+            </button>
+
+            <!-- SAVE RECORD -->
+            <button
+              type="button"
+              id="btnSaveRecords"
+              onclick="saveLoadedRecordsToSupabase()"
+              disabled
+              class="bg-slate-200 text-slate-400 cursor-not-allowed px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center"
+            >
+              <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Save Record
+            </button>
+          </div>
+        </div>
+
+        <!-- BANNER PREVIEW LOAD JSON -->
+        <div
+          id="jsonPreviewBanner"
+          class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-3 text-xs"
+        >
+          <div class="flex items-center gap-2.5 text-indigo-900">
+            <i class="fa-solid fa-circle-info text-indigo-600 text-base"></i>
+            <div>
+              <strong class="block"
+                >Mode Pratinjau File JSON (<span id="jsonFileNameDisplay"></span
+                >)</strong
+              >
+              <span class="text-indigo-700"
+                >Terbaca <strong id="jsonRecordCount">0</strong> record jawaban
+                dari file lokal. Klik <strong>Save Record</strong> untuk
+                langsung update ke tabel <code>jawaban</code> di Supabase.</span
+              >
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="batalPreviewJSON()"
+              class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 px-3 py-1.5 rounded-lg font-bold"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onclick="saveLoadedRecordsToSupabase()"
+              class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-1.5 rounded-lg font-bold shadow-sm"
+            >
+              <i class="fa-solid fa-floppy-disk mr-1"></i> Save Record ke
+              Supabase
+            </button>
+          </div>
+        </div>
+
+        <!-- FILTER BAR -->
+        <div
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs"
+        >
+          <div>
+            <label class="font-bold text-slate-600 block mb-1"
+              >Filter Kode Ujian</label
+            >
+            <select
+              id="filterKodeUjian"
+              onchange="renderJawabanTable()"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold bg-slate-50"
+            >
+              <option value="">Semua Kode Ujian</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 block mb-1"
+              >Filter Status Ragu</label
+            >
+            <select
+              id="filterRagu"
+              onchange="renderJawabanTable()"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold bg-slate-50"
+            >
+              <option value="">Semua Status</option>
+              <option value="Y">Ragu-ragu (Y)</option>
+              <option value="N">Yakin (N)</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="font-bold text-slate-600 block mb-1"
+              >Cari Username / Nama / ID Soal / Jawaban</label
+            >
+            <input
+              type="text"
+              id="cariInput"
+              oninput="renderJawabanTable()"
+              placeholder="Ketik username, nama siswa, id soal, atau isi jawaban..."
+              class="w-full border border-slate-300 rounded-xl px-3 py-2"
+            />
+          </div>
+          <div class="flex items-end">
+            <button
+              type="button"
+              onclick="konfirmasiHapusMassal()"
+              class="w-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 px-3 py-2 rounded-xl font-bold transition"
+            >
+              <i class="fa-solid fa-trash-can mr-1"></i> Hapus Data Tampil
+            </button>
+          </div>
+        </div>
+
+        <!-- KONFIRMASI HAPUS MASSAL -->
+        <div
+          id="confirmMassDeleteBox"
+          class="hidden bg-rose-50 border border-rose-300 rounded-xl p-3 flex flex-wrap justify-between items-center gap-2 text-xs text-rose-800 font-semibold"
+        >
+          <span>
+            <i
+              class="fa-solid fa-triangle-exclamation mr-1.5 text-rose-600"
+            ></i>
+            Yakin ingin menghapus
+            <strong id="massDeleteCountText">0</strong> record jawaban yang
+            sedang tampil?
+          </span>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              onclick="eksekusiHapusMassal()"
+              class="bg-rose-700 hover:bg-rose-800 text-white px-3 py-1.5 rounded-lg font-bold"
+            >
+              Ya, Hapus Semua
+            </button>
+            <button
+              type="button"
+              onclick="batalHapusMassal()"
+              class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 px-3 py-1.5 rounded-lg font-bold"
+            >
+              Batal
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABEL JAWABAN -->
+      <div
+        class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+      >
+        <div class="overflow-x-auto max-h-[680px] overflow-y-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead
+              class="bg-slate-50 border-b border-slate-200 text-slate-700 sticky top-0 z-10 uppercase text-[11px]"
+            >
+              <tr>
+                <th class="p-3 w-12 text-center">No</th>
+                <th class="p-3">ID Record</th>
+                <th class="p-3">Peserta (Username)</th>
+                <th class="p-3">Kode Ujian</th>
+                <th class="p-3">ID Soal</th>
+                <th class="p-3">Jawaban Siswa</th>
+                <th class="p-3 text-center">Ragu</th>
+                <th class="p-3 text-center">Skor</th>
+                <th class="p-3">Updated At</th>
+                <th class="p-3 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableJawabanBody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="10" class="p-8 text-center text-slate-400">
+                  <i class="fa-solid fa-spinner fa-spin mr-2"></i> Memuat data
+                  tabel jawaban...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      // ==========================================
+      // KONFIGURASI SUPABASE
+      // ==========================================
+      const SUPABASE_URL = "https://eflerjqcninpreghkren.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_907ndy6WF-8GbgsXPKnJ8w_ROSAeeEL";
+      const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+      let dbJawabanList = [];
+      let stagedJsonList = [];
+      let isPreviewJsonMode = false;
+      let userMap = {};
+      let pendingDeleteId = null;
+      let editingRowId = null;
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return "";
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function showNotif(msg, type, autoHideMs) {
+        const el = document.getElementById("notifBox");
+        if (!el) return;
+        el.className =
+          "p-3.5 rounded-xl text-xs font-semibold text-center border";
+        if (type === "success") {
+          el.classList.add(
+            "bg-emerald-50",
+            "border-emerald-200",
+            "text-emerald-700",
+          );
+        } else if (type === "warning") {
+          el.classList.add("bg-amber-50", "border-amber-200", "text-amber-800");
+        } else {
+          el.classList.add("bg-rose-50", "border-rose-200", "text-rose-700");
+        }
+        el.innerText = msg;
+        el.classList.remove("hidden");
+
+        if (autoHideMs && autoHideMs > 0) {
+          setTimeout(() => el.classList.add("hidden"), autoHideMs);
+        }
+      }
+
+      function hideNotif() {
+        const el = document.getElementById("notifBox");
+        if (el) el.classList.add("hidden");
+      }
+
+      // ==========================================
+      // LOAD DATA DARI TABEL JAWABAN & USERS
+      // ==========================================
+      async function loadJawabanFromSupabase() {
+        const tbody = document.getElementById("tableJawabanBody");
+        tbody.innerHTML =
+          '<tr><td colspan="10" class="p-8 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Memuat data tabel jawaban...</td></tr>';
+
+        try {
+          // Muat mapping nama & kelas siswa
+          const { data: uRows } = await db
+            .from("users")
+            .select("username, nama, kelas");
+
+          userMap = {};
+          (uRows || []).forEach((u) => {
+            if (u.username) {
+              userMap[u.username.toString().trim().toLowerCase()] = {
+                nama: u.nama || "",
+                kelas: u.kelas || "",
+              };
+            }
+          });
+
+          // Paginasi untuk mengambil semua baris dari tabel jawaban
+          let allRows = [];
+          let from = 0;
+          const step = 1000;
+
+          while (true) {
+            const { data, error } = await db
+              .from("jawaban")
+              .select("*")
+              .order("updated_at", { ascending: false })
+              .range(from, from + step - 1);
+
+            if (error) {
+              showNotif(
+                "Gagal memuat tabel jawaban: " + error.message,
+                "error",
+                0,
+              );
+              tbody.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-rose-600 font-semibold">Error: ${escapeHtml(error.message)}</td></tr>`;
+              return;
+            }
+
+            if (data && data.length > 0) {
+              allRows = allRows.concat(data);
+            }
+            if (!data || data.length < step) {
+              break;
+            }
+            from += step;
+          }
+
+          dbJawabanList = allRows;
+          populateFilterDropdowns();
+          renderJawabanTable();
+        } catch (err) {
+          showNotif("Kesalahan koneksi: " + err.message, "error", 0);
+        }
+      }
+
+      function getActiveSourceList() {
+        return isPreviewJsonMode ? stagedJsonList : dbJawabanList;
+      }
+
+      function populateFilterDropdowns() {
+        const source = getActiveSourceList();
+        const selKode = document.getElementById("filterKodeUjian");
+        const currentKode = selKode.value;
+
+        const kodeSet = new Set();
+        source.forEach((item) => {
+          const k = (item.kode_ujian || "").toString().trim().toUpperCase();
+          if (k) kodeSet.add(k);
+        });
+
+        let html = '<option value="">Semua Kode Ujian</option>';
+        Array.from(kodeSet)
+          .sort()
+          .forEach((k) => {
+            const sel = currentKode === k ? "selected" : "";
+            html += `<option value="${escapeHtml(k)}" ${sel}>${escapeHtml(k)}</option>`;
+          });
+        selKode.innerHTML = html;
+      }
+
+      function getFilteredRecords() {
+        const source = getActiveSourceList();
+        const fKode = document
+          .getElementById("filterKodeUjian")
+          .value.trim()
+          .toUpperCase();
+        const fRagu = document
+          .getElementById("filterRagu")
+          .value.trim()
+          .toUpperCase();
+        const keyword = document
+          .getElementById("cariInput")
+          .value.trim()
+          .toLowerCase();
+
+        return source.filter((item) => {
+          const k = (item.kode_ujian || "").toString().trim().toUpperCase();
+          const r = (item.ragu || "N").toString().trim().toUpperCase();
+          const u = (item.username || "").toString().toLowerCase();
+          const uInfo = userMap[u] || { nama: "", kelas: "" };
+
+          const matchKode = !fKode || k === fKode;
+          const matchRagu = !fRagu || r === fRagu;
+          const matchKey =
+            !keyword ||
+            (item.id || "").toString().toLowerCase().includes(keyword) ||
+            u.includes(keyword) ||
+            uInfo.nama.toLowerCase().includes(keyword) ||
+            uInfo.kelas.toLowerCase().includes(keyword) ||
+            (item.id_soal || "").toString().toLowerCase().includes(keyword) ||
+            (item.jawaban || "").toString().toLowerCase().includes(keyword);
+
+          return matchKode && matchRagu && matchKey;
+        });
+      }
+
+      function updateStatistics(filteredList) {
+        document.getElementById("statTotal").innerText = filteredList.length;
+
+        const siswaSet = new Set();
+        let raguCount = 0;
+        let totalSkor = 0;
+
+        filteredList.forEach((item) => {
+          if (item.username) {
+            siswaSet.add(item.username.toString().trim().toLowerCase());
+          }
+          if ((item.ragu || "").toString().trim().toUpperCase() === "Y") {
+            raguCount++;
+          }
+          totalSkor += parseFloat(item.skor) || 0;
+        });
+
+        document.getElementById("statSiswa").innerText = siswaSet.size;
+        document.getElementById("statRagu").innerText = raguCount;
+        document.getElementById("statSkor").innerText =
+          Math.round(totalSkor * 100) / 100;
+      }
+
+      function renderJawabanTable() {
+        const tbody = document.getElementById("tableJawabanBody");
+        const filtered = getFilteredRecords();
+        updateStatistics(filtered);
+
+        if (filtered.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="10" class="p-8 text-center text-slate-400">Tidak ada record jawaban yang ditemukan.</td></tr>';
+          return;
+        }
+
+        let html = "";
+        filtered.forEach((item, index) => {
+          const recId =
+            item.id || `${item.username}_${item.kode_ujian}_${item.id_soal}`;
+          const encId = encodeURIComponent(recId);
+          const isEditing = editingRowId === recId;
+          const isDeleting = pendingDeleteId === recId;
+
+          const uLower = (item.username || "").toString().trim().toLowerCase();
+          const uInfo = userMap[uLower] || { nama: "", kelas: "" };
+          const namaKelasHtml = uInfo.nama
+            ? `<span class="block text-[11px] text-slate-500 font-normal">${escapeHtml(uInfo.nama)} (${escapeHtml(uInfo.kelas)})</span>`
+            : "";
+
+          const raguVal = (item.ragu || "N").toString().trim().toUpperCase();
+          const skorVal = parseFloat(item.skor) || 0;
+
+          let updatedStr = "-";
+          if (item.updated_at) {
+            const d = new Date(item.updated_at);
+            updatedStr = !isNaN(d.getTime())
+              ? d.toLocaleString("id-ID")
+              : item.updated_at;
+          }
+
+          if (isEditing) {
+            html += `
+              <tr class="bg-amber-50/70">
+                <td class="p-3 text-center font-semibold text-slate-500">${index + 1}</td>
+                <td class="p-3 font-mono text-[11px] text-slate-600">${escapeHtml(recId)}</td>
+                <td class="p-3 font-mono font-bold text-slate-800">${escapeHtml(item.username || "-")}${namaKelasHtml}</td>
+                <td class="p-3 font-bold text-indigo-700">${escapeHtml(item.kode_ujian || "-")}</td>
+                <td class="p-3 font-mono text-slate-700">${escapeHtml(item.id_soal || "-")}</td>
+                <td class="p-3">
+                  <input type="text" id="editJwbInput" value="${escapeHtml(item.jawaban || "")}"
+                    class="w-full border border-amber-400 rounded-lg px-2 py-1 text-xs font-semibold bg-white" />
+                </td>
+                <td class="p-3 text-center">
+                  <select id="editRaguSelect" class="border border-amber-400 rounded-lg px-2 py-1 text-xs font-bold bg-white">
+                    <option value="N" ${raguVal !== "Y" ? "selected" : ""}>N</option>
+                    <option value="Y" ${raguVal === "Y" ? "selected" : ""}>Y</option>
+                  </select>
+                </td>
+                <td class="p-3 text-center">
+                  <input type="number" step="0.01" id="editSkorInput" value="${skorVal}"
+                    class="w-20 border border-amber-400 rounded-lg px-2 py-1 text-xs font-bold text-center bg-white" />
+                </td>
+                <td class="p-3 text-[11px] text-slate-500">${escapeHtml(updatedStr)}</td>
+                <td class="p-3 text-center whitespace-nowrap space-x-1">
+                  <button type="button" onclick="simpanEditRow(decodeURIComponent('${encId}'))"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold">
+                    <i class="fa-solid fa-check"></i>
+                  </button>
+                  <button type="button" onclick="batalEditRow()"
+                    class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded-lg font-bold">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </td>
+              </tr>
+            `;
+          } else {
+            const raguBadge =
+              raguVal === "Y"
+                ? '<span class="bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded">Y</span>'
+                : '<span class="bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded">N</span>';
+
+            const aksiBtns = isDeleting
+              ? `<button type="button" onclick="eksekusiHapusRecord(decodeURIComponent('${encId}'))"
+                  class="bg-rose-700 hover:bg-rose-800 text-white px-2 py-1 rounded-lg font-bold">Yakin?</button>
+                 <button type="button" onclick="batalHapusRecord()"
+                  class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2 py-1 rounded-lg font-bold">Batal</button>`
+              : `<button type="button" onclick="mulaiEditRow(decodeURIComponent('${encId}'))" title="Edit Jawaban/Skor"
+                  class="bg-amber-500 hover:bg-amber-600 text-white px-2 py-1 rounded-lg font-bold">
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+                <button type="button" onclick="konfirmasiHapusRecord(decodeURIComponent('${encId}'))" title="Hapus Record"
+                  class="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 px-2 py-1 rounded-lg font-bold">
+                  <i class="fa-solid fa-trash"></i>
+                </button>`;
+
+            html += `
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="p-3 text-center text-slate-500 font-semibold">${index + 1}</td>
+                <td class="p-3 font-mono text-[11px] text-slate-500">${escapeHtml(recId)}</td>
+                <td class="p-3 font-mono font-bold text-slate-800">${escapeHtml(item.username || "-")}${namaKelasHtml}</td>
+                <td class="p-3 font-bold text-indigo-700">${escapeHtml(item.kode_ujian || "-")}</td>
+                <td class="p-3 font-mono text-slate-700">${escapeHtml(item.id_soal || "-")}</td>
+                <td class="p-3 font-semibold text-slate-900 max-w-xs break-words">${escapeHtml(item.jawaban || "-")}</td>
+                <td class="p-3 text-center">${raguBadge}</td>
+                <td class="p-3 text-center font-mono font-bold text-emerald-700">${skorVal}</td>
+                <td class="p-3 text-[11px] text-slate-500 whitespace-nowrap">${escapeHtml(updatedStr)}</td>
+                <td class="p-3 text-center whitespace-nowrap space-x-1">${aksiBtns}</td>
+              </tr>
+            `;
+          }
+        });
+
+        tbody.innerHTML = html;
+      }
+
+      // ==========================================
+      // EXPORT JSON
+      // ==========================================
+      function exportJawabanToJSON() {
+        const dataToExport = getFilteredRecords();
+        if (dataToExport.length === 0) {
+          showNotif(
+            "Tidak ada record jawaban untuk di-export ke JSON!",
+            "warning",
+            3500,
+          );
+          return;
+        }
+
+        const cleanRecords = dataToExport.map((item) => {
+          const uname = (item.username || "").toString().trim();
+          const kode = (item.kode_ujian || "").toString().trim();
+          const idSoal = (item.id_soal || "").toString().trim();
+          const recId = item.id || `${uname}_${kode}_${idSoal}`;
+
+          return {
+            id: recId,
+            username: uname,
+            kode_ujian: kode,
+            id_soal: idSoal,
+            jawaban: (item.jawaban || "").toString(),
+            ragu: (item.ragu || "N").toString().trim().toUpperCase(),
+            skor: parseFloat(item.skor) || 0,
+            updated_at: item.updated_at || new Date().toISOString(),
+          };
+        });
+
+        const payload = {
+          table: "jawaban",
+          exported_at: new Date().toISOString(),
+          total_records: cleanRecords.length,
+          records: cleanRecords,
+        };
+
+        const jsonStr = JSON.stringify(payload, null, 2);
+        const blob = new Blob([jsonStr], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+
+        const filterKode =
+          document.getElementById("filterKodeUjian").value || "SEMUA";
+        const tgl = new Date().toISOString().slice(0, 10);
+        const fileName = `Jawaban_Siswa_${filterKode}_${tgl}.json`;
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showNotif(
+          `Berhasil mengekspor ${cleanRecords.length} record jawaban ke ${fileName}`,
+          "success",
+          3500,
+        );
+      }
+
+      // ==========================================
+      // LOAD JSON & SAVE RECORD (DIRECT UPSERT KE SUPABASE)
+      // ==========================================
+      function setSaveButtonState(enabled) {
+        const btn = document.getElementById("btnSaveRecords");
+        if (!btn) return;
+        if (enabled) {
+          btn.disabled = false;
+          btn.className =
+            "bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition flex items-center cursor-pointer";
+        } else {
+          btn.disabled = true;
+          btn.className =
+            "bg-slate-200 text-slate-400 cursor-not-allowed px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center";
+        }
+      }
+
+      function handleLoadJSON(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            const rawArray = Array.isArray(parsed)
+              ? parsed
+              : parsed && Array.isArray(parsed.records)
+                ? parsed.records
+                : null;
+
+            if (!rawArray || rawArray.length === 0) {
+              showNotif(
+                "Format file JSON tidak valid atau tidak berisi daftar record jawaban!",
+                "error",
+                5000,
+              );
+              event.target.value = "";
+              return;
+            }
+
+            const normalized = [];
+            rawArray.forEach((r) => {
+              const uname = (r.username || "").toString().trim();
+              const kode = (r.kode_ujian || "").toString().trim();
+              const idSoal = (r.id_soal || "").toString().trim();
+              if (!uname || !kode || !idSoal) return;
+
+              const recId =
+                (r.id || "").toString().trim() || `${uname}_${kode}_${idSoal}`;
+
+              normalized.push({
+                id: recId,
+                username: uname,
+                kode_ujian: kode,
+                id_soal: idSoal,
+                jawaban: (r.jawaban || "").toString(),
+                ragu: (r.ragu || "N").toString().trim().toUpperCase(),
+                skor: parseFloat(r.skor) || 0,
+                updated_at: r.updated_at || new Date().toISOString(),
+              });
+            });
+
+            if (normalized.length === 0) {
+              showNotif(
+                "Tidak ditemukan record dengan kolom wajib (username, kode_ujian, id_soal).",
+                "error",
+                5000,
+              );
+              event.target.value = "";
+              return;
+            }
+
+            stagedJsonList = normalized;
+            isPreviewJsonMode = true;
+            pendingDeleteId = null;
+            editingRowId = null;
+
+            document.getElementById("jsonFileNameDisplay").innerText =
+              file.name;
+            document.getElementById("jsonRecordCount").innerText =
+              stagedJsonList.length;
+            document
+              .getElementById("jsonPreviewBanner")
+              .classList.remove("hidden");
+
+            setSaveButtonState(true);
+            populateFilterDropdowns();
+            renderJawabanTable();
+
+            showNotif(
+              `File JSON dimuat (${stagedJsonList.length} record). Klik 'Save Record' untuk langsung memperbarui tabel jawaban di Supabase.`,
+              "warning",
+              5000,
+            );
+          } catch (err) {
+            showNotif(
+              "Gagal mem-parsing file JSON: " + err.message,
+              "error",
+              5000,
+            );
+          }
+          event.target.value = "";
+        };
+        reader.readAsText(file);
+      }
+
+      function batalPreviewJSON() {
+        isPreviewJsonMode = false;
+        stagedJsonList = [];
+        pendingDeleteId = null;
+        editingRowId = null;
+        document.getElementById("jsonPreviewBanner").classList.add("hidden");
+        setSaveButtonState(false);
+        populateFilterDropdowns();
+        renderJawabanTable();
+        hideNotif();
+      }
+
+      async function saveLoadedRecordsToSupabase() {
+        if (!isPreviewJsonMode || stagedJsonList.length === 0) {
+          showNotif(
+            "Silakan muat file JSON terlebih dahulu sebelum menekan Save Record.",
+            "warning",
+            3500,
+          );
+          return;
+        }
+
+        const btn = document.getElementById("btnSaveRecords");
+        btn.disabled = true;
+        btn.innerHTML =
+          '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Mengupdate Supabase...';
+
+        try {
+          // Hilangkan duplikasi id dalam file JSON sebelum upsert
+          const uniqueMap = new Map();
+          stagedJsonList.forEach((rec) => {
+            uniqueMap.set(rec.id, {
+              id: rec.id,
+              username: rec.username,
+              kode_ujian: rec.kode_ujian,
+              id_soal: rec.id_soal,
+              jawaban: rec.jawaban,
+              ragu: rec.ragu === "Y" ? "Y" : "N",
+              skor: parseFloat(rec.skor) || 0,
+              updated_at: new Date().toISOString(),
+            });
+          });
+
+          const payloadList = Array.from(uniqueMap.values());
+          const chunkSize = 250;
+
+          for (let i = 0; i < payloadList.length; i += chunkSize) {
+            const chunk = payloadList.slice(i, i + chunkSize);
+            const { error } = await db
+              .from("jawaban")
+              .upsert(chunk, { onConflict: "id" });
+
+            if (error) {
+              btn.disabled = false;
+              btn.innerHTML =
+                '<i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Save Record';
+              showNotif(
+                "Gagal update tabel jawaban di Supabase: " + error.message,
+                "error",
+                5000,
+              );
+              return;
+            }
+          }
+
+          const totalSaved = payloadList.length;
+          isPreviewJsonMode = false;
+          stagedJsonList = [];
+          document.getElementById("jsonPreviewBanner").classList.add("hidden");
+          setSaveButtonState(false);
+          btn.innerHTML =
+            '<i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Save Record';
+
+          showNotif(
+            `Berhasil menyimpan & memperbarui ${totalSaved} record langsung ke tabel jawaban di Supabase!`,
+            "success",
+            5000,
+          );
+          await loadJawabanFromSupabase();
+        } catch (err) {
+          btn.disabled = false;
+          btn.innerHTML =
+            '<i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Save Record';
+          showNotif(
+            "Kesalahan koneksi saat Save Record: " + err.message,
+            "error",
+            5000,
+          );
+        }
+      }
+
+      // ==========================================
+      // EDIT INLINE & HAPUS RECORD
+      // ==========================================
+      function mulaiEditRow(recId) {
+        editingRowId = recId;
+        pendingDeleteId = null;
+        renderJawabanTable();
+      }
+
+      function batalEditRow() {
+        editingRowId = null;
+        renderJawabanTable();
+      }
+
+      async function simpanEditRow(recId) {
+        const jwbBaru = document.getElementById("editJwbInput").value;
+        const raguBaru = document.getElementById("editRaguSelect").value;
+        const skorBaru =
+          parseFloat(document.getElementById("editSkorInput").value) || 0;
+
+        if (isPreviewJsonMode) {
+          const target = stagedJsonList.find((x) => x.id === recId);
+          if (target) {
+            target.jawaban = jwbBaru;
+            target.ragu = raguBaru;
+            target.skor = skorBaru;
+            target.updated_at = new Date().toISOString();
+          }
+          editingRowId = null;
+          renderJawabanTable();
+          showNotif("Perubahan disimpan pada pratinjau JSON.", "success", 2500);
+          return;
+        }
+
+        const { error } = await db
+          .from("jawaban")
+          .update({
+            jawaban: jwbBaru,
+            ragu: raguBaru,
+            skor: skorBaru,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", recId);
+
+        if (error) {
+          showNotif("Gagal mengupdate record: " + error.message, "error", 4000);
+          return;
+        }
+
+        editingRowId = null;
+        showNotif(
+          `Record "${recId}" berhasil diperbarui di Supabase.`,
+          "success",
+          3000,
+        );
+        await loadJawabanFromSupabase();
+      }
+
+      function konfirmasiHapusRecord(recId) {
+        pendingDeleteId = recId;
+        editingRowId = null;
+        renderJawabanTable();
+      }
+
+      function batalHapusRecord() {
+        pendingDeleteId = null;
+        renderJawabanTable();
+      }
+
+      async function eksekusiHapusRecord(recId) {
+        pendingDeleteId = null;
+
+        if (isPreviewJsonMode) {
+          stagedJsonList = stagedJsonList.filter((x) => x.id !== recId);
+          document.getElementById("jsonRecordCount").innerText =
+            stagedJsonList.length;
+          if (stagedJsonList.length === 0) {
+            batalPreviewJSON();
+          } else {
+            renderJawabanTable();
+          }
+          showNotif("Record dihapus dari pratinjau JSON.", "success", 2500);
+          return;
+        }
+
+        const { error } = await db.from("jawaban").delete().eq("id", recId);
+        if (error) {
+          showNotif("Gagal menghapus record: " + error.message, "error", 4000);
+          return;
+        }
+
+        showNotif(`Record "${recId}" berhasil dihapus.`, "success", 3000);
+        await loadJawabanFromSupabase();
+      }
+
+      function konfirmasiHapusMassal() {
+        const filtered = getFilteredRecords();
+        if (filtered.length === 0) {
+          showNotif(
+            "Tidak ada record jawaban yang ditampilkan untuk dihapus.",
+            "warning",
+            3000,
+          );
+          return;
+        }
+        document.getElementById("massDeleteCountText").innerText =
+          filtered.length;
+        document
+          .getElementById("confirmMassDeleteBox")
+          .classList.remove("hidden");
+      }
+
+      function batalHapusMassal() {
+        document.getElementById("confirmMassDeleteBox").classList.add("hidden");
+      }
+
+      async function eksekusiHapusMassal() {
+        batalHapusMassal();
+        const filtered = getFilteredRecords();
+        if (filtered.length === 0) return;
+
+        if (isPreviewJsonMode) {
+          const idSet = new Set(filtered.map((x) => x.id));
+          stagedJsonList = stagedJsonList.filter((x) => !idSet.has(x.id));
+          document.getElementById("jsonRecordCount").innerText =
+            stagedJsonList.length;
+          if (stagedJsonList.length === 0) {
+            batalPreviewJSON();
+          } else {
+            renderJawabanTable();
+          }
+          showNotif(
+            `${filtered.length} record dihapus dari pratinjau JSON.`,
+            "success",
+            3000,
+          );
+          return;
+        }
+
+        showNotif(
+          `Sedang menghapus ${filtered.length} record dari tabel jawaban...`,
+          "warning",
+          0,
+        );
+
+        try {
+          const ids = filtered.map((x) => x.id).filter(Boolean);
+          const chunkSize = 200;
+          for (let i = 0; i < ids.length; i += chunkSize) {
+            const chunk = ids.slice(i, i + chunkSize);
+            const { error } = await db.from("jawaban").delete().in("id", chunk);
+            if (error) throw error;
+          }
+
+          showNotif(
+            `${ids.length} record jawaban berhasil dihapus dari Supabase.`,
+            "success",
+            4000,
+          );
+          await loadJawabanFromSupabase();
+        } catch (err) {
+          showNotif("Gagal menghapus massal: " + err.message, "error", 5000);
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        loadJawabanFromSupabase();
+      });
+    </script>
+  </body>
+</html>
