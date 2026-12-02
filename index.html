@@ -112,32 +112,12 @@
           <div id="authenticatedMenus" class="hidden space-y-1.5 pt-1">
             <button
               type="button"
-              onclick="openWebViewPage('ujian_config')"
-              id="menu-ujian_config"
+              onclick="openWebViewPage('admin')"
+              id="menu-admin"
               class="nav-menu-btn w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-blue-100 hover:bg-white/10 hover:text-white flex items-center gap-3 transition"
             >
-              <i class="fa-solid fa-sliders w-4 text-center"></i>
-              <span>Ujian Config</span>
-            </button>
-
-            <button
-              type="button"
-              onclick="openWebViewPage('hasil_ujian')"
-              id="menu-hasil_ujian"
-              class="nav-menu-btn w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-blue-100 hover:bg-white/10 hover:text-white flex items-center gap-3 transition"
-            >
-              <i class="fa-solid fa-square-poll-vertical w-4 text-center"></i>
-              <span>Hasil Ujian</span>
-            </button>
-
-            <button
-              type="button"
-              onclick="openWebViewPage('log_jawaban')"
-              id="menu-log_jawaban"
-              class="nav-menu-btn w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-blue-100 hover:bg-white/10 hover:text-white flex items-center gap-3 transition"
-            >
-              <i class="fa-solid fa-file-pen w-4 text-center"></i>
-              <span>Log Jawaban</span>
+              <i class="fa-solid fa-user-shield w-4 text-center"></i>
+              <span>Admin</span>
             </button>
 
             <button
@@ -152,12 +132,22 @@
 
             <button
               type="button"
-              onclick="openWebViewPage('admin')"
-              id="menu-admin"
+              onclick="openWebViewPage('exam_view')"
+              id="menu-exam_view"
               class="nav-menu-btn w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-blue-100 hover:bg-white/10 hover:text-white flex items-center gap-3 transition"
             >
-              <i class="fa-solid fa-user-shield w-4 text-center"></i>
-              <span>Admin</span>
+              <i class="fa-solid fa-pen-ruler w-4 text-center"></i>
+              <span>Studio Soal</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="openWebViewPage('ujian_config')"
+              id="menu-ujian_config"
+              class="nav-menu-btn w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-blue-100 hover:bg-white/10 hover:text-white flex items-center gap-3 transition"
+            >
+              <i class="fa-solid fa-sliders w-4 text-center"></i>
+              <span>Ujian Config</span>
             </button>
 
             <button
@@ -168,6 +158,26 @@
             >
               <i class="fa-solid fa-key w-4 text-center"></i>
               <span>Token Sesi</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="openWebViewPage('log_jawaban')"
+              id="menu-log_jawaban"
+              class="nav-menu-btn w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-blue-100 hover:bg-white/10 hover:text-white flex items-center gap-3 transition"
+            >
+              <i class="fa-solid fa-file-pen w-4 text-center"></i>
+              <span>Log Jawaban</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="openWebViewPage('hasil_ujian')"
+              id="menu-hasil_ujian"
+              class="nav-menu-btn w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-blue-100 hover:bg-white/10 hover:text-white flex items-center gap-3 transition"
+            >
+              <i class="fa-solid fa-square-poll-vertical w-4 text-center"></i>
+              <span>Hasil Ujian</span>
             </button>
           </div>
         </nav>
@@ -397,6 +407,11 @@
           title: "Admin",
           url: "admin.html",
           requiresAuth: true,
+        },
+        exam_view: {
+          title: "Studio Soal",
+          url: "exam_view.html", // Nama file HTML tujuan
+          requiresAuth: true, // Ubah ke false jika boleh diakses tanpa login
         },
         token_sesi: {
           title: "Token Sesi",

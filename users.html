@@ -90,6 +90,23 @@
             <i class="fa-solid fa-arrows-rotate mr-1"></i> Reset Semua ke Aktif
           </button>
 
+          <!-- TOMBOL LOAD JSON & SAVE AS JSON -->
+          <button
+            type="button"
+            onclick="toggleJsonModal()"
+            class="bg-violet-600 hover:bg-violet-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition"
+          >
+            <i class="fa-solid fa-file-code mr-1"></i> Load JSON
+          </button>
+          <button
+            type="button"
+            onclick="saveUsersAsJson()"
+            class="bg-purple-600 hover:bg-purple-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition"
+          >
+            <i class="fa-solid fa-download mr-1"></i> Save As JSON
+          </button>
+
+          <!-- TOMBOL IMPOR & EXPORT EXCEL (.XLSX) -->
           <button
             type="button"
             onclick="toggleImportModal()"
@@ -104,6 +121,7 @@
           >
             <i class="fa-solid fa-file-export mr-1"></i> Export Excel (.xlsx)
           </button>
+
           <button
             type="button"
             onclick="loadUsersList()"
@@ -153,6 +171,131 @@
           >
             Ya, Lanjutkan
           </button>
+        </div>
+      </div>
+
+      <!-- MODAL LOAD JSON (.JSON) -->
+      <div
+        id="jsonModal"
+        class="hidden bg-white rounded-2xl border border-violet-200 shadow-md p-5 space-y-4"
+      >
+        <div
+          class="flex flex-wrap justify-between items-center gap-2 border-b pb-3"
+        >
+          <h3 class="font-extrabold text-slate-900 text-sm">
+            <i class="fa-solid fa-file-code text-violet-600 mr-1.5"></i> Load
+            Data Peserta Ujian dari File JSON (.json)
+          </h3>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="downloadTemplateJson()"
+              class="bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 px-3 py-1.5 rounded-xl text-xs font-bold transition"
+            >
+              <i class="fa-solid fa-download mr-1"></i> Download Contoh JSON
+            </button>
+            <button
+              type="button"
+              onclick="toggleJsonModal()"
+              class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2"
+            >
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="jsonNotif" class="hidden"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div class="md:col-span-7 space-y-2">
+            <label class="block text-xs font-bold text-slate-700"
+              >Pilih File JSON (.json)</label
+            >
+            <input
+              type="file"
+              id="jsonFileInput"
+              accept=".json,application/json"
+              onchange="handleJsonFileSelect(event)"
+              class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100 border border-slate-300 rounded-xl p-1.5 bg-slate-50 cursor-pointer"
+            />
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <p class="text-[11px] text-slate-500">
+                Mendukung array JSON langsung maupun hasil
+                <strong>Save As JSON</strong>.
+              </p>
+              <label
+                class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer"
+              >
+                <input
+                  type="checkbox"
+                  id="jsonResetStatusCheck"
+                  checked
+                  class="rounded text-violet-600"
+                />
+                <span>Reset status login &amp; blokir ke 0 (Aktif)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="md:col-span-5 flex flex-col justify-end gap-2">
+            <div
+              id="jsonPreviewSummary"
+              class="hidden bg-violet-50/60 border border-violet-200 rounded-xl p-3 text-xs text-slate-700"
+            >
+              Siap memuat
+              <strong id="jsonPreviewCount" class="text-violet-700">0</strong>
+              baris data peserta valid dari file JSON.
+            </div>
+            <div class="flex justify-end gap-2">
+              <button
+                type="button"
+                onclick="toggleJsonModal()"
+                class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold"
+              >
+                Tutup
+              </button>
+              <button
+                type="button"
+                id="btnRunJsonImport"
+                onclick="prosesLoadJson()"
+                disabled
+                class="bg-violet-600 hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition"
+              >
+                <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan JSON ke
+                Database
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PREVIEW TABEL HASIL BACA JSON -->
+        <div
+          id="jsonPreviewTableWrap"
+          class="hidden border border-slate-200 rounded-xl overflow-hidden"
+        >
+          <div
+            class="bg-slate-50 px-3 py-2 border-b border-slate-200 text-[11px] font-bold text-slate-600 flex justify-between"
+          >
+            <span>Pratinjau Data JSON (Maksimal 10 baris pertama)</span>
+            <span id="jsonPreviewSkippedInfo" class="text-amber-700"></span>
+          </div>
+          <div class="overflow-x-auto max-h-48">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr
+                  class="bg-white border-b border-slate-200 text-[11px] text-slate-500 uppercase"
+                >
+                  <th class="p-2">Username</th>
+                  <th class="p-2">Nama Siswa</th>
+                  <th class="p-2">Kelas</th>
+                  <th class="p-2">Jenjang</th>
+                  <th class="p-2">Login</th>
+                  <th class="p-2">Blokir</th>
+                </tr>
+              </thead>
+              <tbody id="jsonPreviewTableBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -490,6 +633,7 @@
       let pendingDeleteUsername = null;
       let currentAdminSession = null;
       let parsedExcelRecords = [];
+      let parsedJsonRecords = [];
       let pendingMassActionType = null;
 
       function escapeHtml(str) {
@@ -1115,6 +1259,332 @@
           loadUsersList();
         }
       }
+      // ==========================================
+      // SAVE AS JSON & LOAD JSON
+      // ==========================================
+      function saveUsersAsJson() {
+        hideNotif("tableNotif");
+        const dataToExport = getFilteredUsers();
+
+        if (!dataToExport || dataToExport.length === 0) {
+          showNotif(
+            "tableNotif",
+            "Tidak ada data peserta untuk disimpan sebagai JSON.",
+            "error",
+            3500,
+          );
+          return;
+        }
+
+        const cleanedRecords = dataToExport.map((u) => ({
+          username: (u.username || "").toString().trim(),
+          nama: (u.nama || "").toString().trim(),
+          kelas: (u.kelas || "").toString().trim().toUpperCase(),
+          jenjang: normalizeJenjang(u.jenjang) || "",
+          status_login: parseInt(u.status_login) || 0,
+          status_blokir: parseInt(u.status_blokir) || 0,
+        }));
+
+        const jsonPayload = {
+          exported_at: new Date().toISOString(),
+          total_records: cleanedRecords.length,
+          users: cleanedRecords,
+        };
+
+        const jsonString = JSON.stringify(jsonPayload, null, 2);
+        const blob = new Blob([jsonString], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+
+        const filterJenjang = document.getElementById("filterJenjang").value;
+        const suffix = filterJenjang ? `_Jenjang_${filterJenjang}` : "_Semua";
+        const today = new Date().toISOString().slice(0, 10);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Data_Users_CBT${suffix}_${today}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showNotif(
+          "tableNotif",
+          `Berhasil menyimpan ${cleanedRecords.length} data peserta ke file JSON (.json).`,
+          "success",
+          3500,
+        );
+      }
+
+      function toggleJsonModal() {
+        hideNotif("jsonNotif");
+        const modal = document.getElementById("jsonModal");
+        const importModal = document.getElementById("importModal");
+        if (importModal && !importModal.classList.contains("hidden")) {
+          importModal.classList.add("hidden");
+        }
+        modal.classList.toggle("hidden");
+      }
+
+      function downloadTemplateJson() {
+        const samplePayload = {
+          exported_at: new Date().toISOString(),
+          total_records: 3,
+          users: [
+            {
+              username: "202607001",
+              nama: "Ahmad Fauzan",
+              kelas: "VII-A",
+              jenjang: "VII",
+              status_login: 0,
+              status_blokir: 0,
+            },
+            {
+              username: "202608001",
+              nama: "Siti Aminah",
+              kelas: "VIII-B",
+              jenjang: "VIII",
+              status_login: 0,
+              status_blokir: 0,
+            },
+            {
+              username: "202609001",
+              nama: "Budi Santoso",
+              kelas: "IX-C",
+              jenjang: "IX",
+              status_login: 0,
+              status_blokir: 0,
+            },
+          ],
+        };
+
+        const blob = new Blob([JSON.stringify(samplePayload, null, 2)], {
+          type: "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Template_Users_CBT.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function handleJsonFileSelect(event) {
+        hideNotif("jsonNotif");
+        parsedJsonRecords = [];
+        const btnRun = document.getElementById("btnRunJsonImport");
+        const summaryBox = document.getElementById("jsonPreviewSummary");
+        const tableWrap = document.getElementById("jsonPreviewTableWrap");
+        const tbody = document.getElementById("jsonPreviewTableBody");
+        const skippedInfo = document.getElementById("jsonPreviewSkippedInfo");
+
+        btnRun.disabled = true;
+        summaryBox.classList.add("hidden");
+        tableWrap.classList.add("hidden");
+
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const parsedRaw = JSON.parse(e.target.result);
+            let rawList = [];
+
+            if (Array.isArray(parsedRaw)) {
+              rawList = parsedRaw;
+            } else if (parsedRaw && Array.isArray(parsedRaw.users)) {
+              rawList = parsedRaw.users;
+            } else if (parsedRaw && Array.isArray(parsedRaw.data)) {
+              rawList = parsedRaw.data;
+            } else {
+              showNotif(
+                "jsonNotif",
+                "Format JSON tidak dikenali. Pastikan berisi array objek peserta atau properti 'users'.",
+                "error",
+              );
+              return;
+            }
+
+            if (rawList.length === 0) {
+              showNotif(
+                "jsonNotif",
+                "File JSON tidak memiliki data peserta.",
+                "error",
+              );
+              return;
+            }
+
+            const seenUsernames = new Set();
+            let skippedCount = 0;
+
+            rawList.forEach((item) => {
+              if (!item || typeof item !== "object") {
+                skippedCount++;
+                return;
+              }
+
+              const uname = (
+                item.username ||
+                item.no_ujian ||
+                item.nomor_ujian ||
+                ""
+              )
+                .toString()
+                .trim();
+              const nama = (item.nama || item.nama_siswa || "")
+                .toString()
+                .trim();
+              const kelas = (item.kelas || "").toString().trim().toUpperCase();
+              const jenjang = normalizeJenjang(
+                item.jenjang || item.tingkat || "",
+              );
+
+              if (!uname || !nama || !kelas || !jenjang) {
+                skippedCount++;
+                return;
+              }
+              if (seenUsernames.has(uname.toLowerCase())) {
+                skippedCount++;
+                return;
+              }
+
+              seenUsernames.add(uname.toLowerCase());
+              parsedJsonRecords.push({
+                username: uname,
+                nama: nama,
+                kelas: kelas,
+                jenjang: jenjang,
+                status_login: parseInt(item.status_login) || 0,
+                status_blokir: parseInt(item.status_blokir) || 0,
+              });
+            });
+
+            if (parsedJsonRecords.length === 0) {
+              showNotif(
+                "jsonNotif",
+                "Tidak ada data valid di dalam JSON. Pastikan tiap objek memiliki field: username, nama, kelas, jenjang.",
+                "error",
+              );
+              return;
+            }
+
+            document.getElementById("jsonPreviewCount").innerText =
+              parsedJsonRecords.length;
+            summaryBox.classList.remove("hidden");
+            btnRun.disabled = false;
+
+            skippedInfo.innerText =
+              skippedCount > 0
+                ? `(${skippedCount} entri tidak lengkap/duplikat dilewati)`
+                : "";
+
+            const resetStatus = document.getElementById(
+              "jsonResetStatusCheck",
+            ).checked;
+            let previewHtml = "";
+            parsedJsonRecords.slice(0, 10).forEach((item) => {
+              const slShow = resetStatus ? 0 : item.status_login;
+              const sbShow = resetStatus ? 0 : item.status_blokir;
+              previewHtml += `
+                <tr class="border-b border-slate-100">
+                  <td class="p-2 font-mono font-bold text-slate-800">${escapeHtml(item.username)}</td>
+                  <td class="p-2 text-slate-700">${escapeHtml(item.nama)}</td>
+                  <td class="p-2 text-slate-600">${escapeHtml(item.kelas)}</td>
+                  <td class="p-2 font-bold text-slate-700">${escapeHtml(item.jenjang)}</td>
+                  <td class="p-2 font-mono text-slate-600">${slShow}</td>
+                  <td class="p-2 font-mono text-slate-600">${sbShow}</td>
+                </tr>
+              `;
+            });
+            tbody.innerHTML = previewHtml;
+            tableWrap.classList.remove("hidden");
+          } catch (err) {
+            showNotif(
+              "jsonNotif",
+              "File JSON tidak valid / rusak: " + err.message,
+              "error",
+            );
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      async function prosesLoadJson() {
+        hideNotif("jsonNotif");
+        if (!parsedJsonRecords || parsedJsonRecords.length === 0) {
+          showNotif(
+            "jsonNotif",
+            "Pilih file JSON (.json) yang valid terlebih dahulu!",
+            "error",
+          );
+          return;
+        }
+
+        const resetStatus = document.getElementById(
+          "jsonResetStatusCheck",
+        ).checked;
+        const recordsToUpsert = parsedJsonRecords.map((item) => ({
+          username: item.username,
+          nama: item.nama,
+          kelas: item.kelas,
+          jenjang: item.jenjang,
+          status_login: resetStatus ? 0 : item.status_login,
+          status_blokir: resetStatus ? 0 : item.status_blokir,
+        }));
+
+        const btn = document.getElementById("btnRunJsonImport");
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Menyimpan ${recordsToUpsert.length} data...`;
+
+        try {
+          const chunkSize = 250;
+          for (let i = 0; i < recordsToUpsert.length; i += chunkSize) {
+            const chunk = recordsToUpsert.slice(i, i + chunkSize);
+            const { error } = await db
+              .from("users")
+              .upsert(chunk, { onConflict: "username" });
+
+            if (error) {
+              btn.disabled = false;
+              btn.innerHTML =
+                '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan JSON ke Database';
+              showNotif(
+                "jsonNotif",
+                "Gagal menyimpan data JSON: " + error.message,
+                "error",
+              );
+              return;
+            }
+          }
+
+          const totalLoaded = recordsToUpsert.length;
+          parsedJsonRecords = [];
+          document.getElementById("jsonFileInput").value = "";
+          document.getElementById("jsonPreviewSummary").classList.add("hidden");
+          document
+            .getElementById("jsonPreviewTableWrap")
+            .classList.add("hidden");
+
+          btn.disabled = true;
+          btn.innerHTML =
+            '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan JSON ke Database';
+
+          showNotif(
+            "jsonNotif",
+            `Berhasil memuat/memperbarui ${totalLoaded} peserta ujian dari file JSON!`,
+            "success",
+            4500,
+          );
+          loadUsersList();
+        } catch (err) {
+          btn.disabled = false;
+          btn.innerHTML =
+            '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan JSON ke Database';
+          showNotif("jsonNotif", "Kesalahan koneksi: " + err.message, "error");
+        }
+      }
 
       // ==========================================
       // EXPORT KE FILE EXCEL (.XLSX)
@@ -1185,6 +1655,10 @@
       // ==========================================
       function toggleImportModal() {
         hideNotif("importNotif");
+        const jsonModal = document.getElementById("jsonModal");
+        if (jsonModal && !jsonModal.classList.contains("hidden")) {
+          jsonModal.classList.add("hidden");
+        }
         document.getElementById("importModal").classList.toggle("hidden");
       }
 
