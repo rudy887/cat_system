@@ -65,7 +65,7 @@
               onchange="toggleAutoRefresh()"
               class="rounded text-emerald-600 focus:ring-0"
             />
-            <span>Auto 15d</span>
+            <span>Auto 3s</span>
           </label>
 
           <!-- Tombol Refresh Manual -->
@@ -1201,7 +1201,7 @@
         if (isChecked) {
           autoRefreshTimer = setInterval(function () {
             loadDashboardData(false);
-          }, 15000);
+          }, 3000);
         }
       }
 
