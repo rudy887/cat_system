@@ -13,64 +13,38 @@
     />
   </head>
   <body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
-    <!-- ==================== MODAL LOGIN ADMIN ==================== -->
+    <!-- ==================== PESAN JIKA BELUM LOGIN DI DASHBOARD ==================== -->
     <div
       id="authGate"
       class="min-h-screen flex items-center justify-center p-4"
     >
       <div
-        class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 p-7"
+        class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 p-7 text-center space-y-4"
       >
-        <div class="text-center mb-6">
-          <div
-            class="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-md"
+        <div
+          class="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center mx-auto shadow-md"
+        >
+          <i class="fa-solid fa-user-graduate text-2xl"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold text-slate-900">Akses Terkunci</h1>
+          <p
+            id="gateMessage"
+            class="text-xs text-slate-500 mt-1.5 leading-relaxed"
           >
-            <i class="fa-solid fa-user-graduate text-2xl"></i>
-          </div>
-          <h1 class="text-xl font-extrabold text-slate-900">
-            Manajemen Peserta Ujian
-          </h1>
-          <p class="text-xs text-slate-500 mt-1">
-            Masuk menggunakan akun Administrator dari tabel
-            <code>admin_guru</code>
+            Silakan login terlebih dahulu melalui tombol
+            <strong>Login Admin / Guru</strong> di sidebar Dashboard utama untuk
+            mengelola data peserta ujian.
           </p>
         </div>
-
-        <div id="authNotif" class="hidden"></div>
-
-        <form onsubmit="handleAdminGateLogin(event)" class="space-y-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1"
-              >Username Admin</label
-            >
-            <input
-              type="text"
-              id="gateUser"
-              required
-              placeholder="Masukkan username admin"
-              class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1"
-              >Password</label
-            >
-            <input
-              type="password"
-              id="gatePass"
-              required
-              placeholder="Masukkan password"
-              class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-          </div>
-          <button
-            type="submit"
-            id="btnGateLogin"
-            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm shadow transition"
-          >
-            Masuk ke Panel
-          </button>
-        </form>
+        <button
+          type="button"
+          onclick="mintaLoginKePortal()"
+          class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm shadow transition"
+        >
+          <i class="fa-solid fa-right-to-bracket mr-1.5"></i> Buka Login di
+          Dashboard
+        </button>
       </div>
     </div>
 
@@ -510,6 +484,8 @@
       const SUPABASE_KEY = "sb_publishable_907ndy6WF-8GbgsXPKnJ8w_ROSAeeEL";
       const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+      const PORTAL_SESSION_KEY = "cbt_portal_webview_user";
+
       let usersList = [];
       let pendingDeleteUsername = null;
       let currentAdminSession = null;
@@ -577,74 +553,32 @@
       }
 
       // ==========================================
-      // LOGIN ADMIN DARI TABEL ADMIN_GURU
+      // SINKRONISASI LOGIN DARI DASHBOARD UTAMA
       // ==========================================
-      async function handleAdminGateLogin(e) {
-        e.preventDefault();
-        hideNotif("authNotif");
-        const u = document.getElementById("gateUser").value.trim();
-        const p = document.getElementById("gatePass").value.trim();
-        const btn = document.getElementById("btnGateLogin");
-
-        btn.disabled = true;
-        btn.innerHTML =
-          '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Memverifikasi...';
-
+      function getPortalSession() {
         try {
-          const { data: rows, error } = await db
-            .from("admin_guru")
-            .select("*")
-            .ilike("username", u)
-            .limit(1);
+          const raw =
+            sessionStorage.getItem(PORTAL_SESSION_KEY) ||
+            (window.parent &&
+              window.parent !== window &&
+              window.parent.sessionStorage.getItem(PORTAL_SESSION_KEY));
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.username) return parsed;
+          }
+        } catch (e) {}
+        return null;
+      }
 
-          btn.disabled = false;
-          btn.innerHTML = "Masuk ke Panel";
-
-          if (error) {
-            showNotif("authNotif", "Error Database: " + error.message, "error");
-            return;
-          }
-          if (!rows || rows.length === 0) {
-            showNotif(
-              "authNotif",
-              "Username tidak ditemukan di tabel admin_guru!",
-              "error",
-            );
-            return;
-          }
-
-          const adm = rows[0];
-          if ((adm.password || "").toString().trim() !== p) {
-            showNotif("authNotif", "Password salah!", "error");
-            return;
-          }
-          if ((adm.role || "").toString().trim().toLowerCase() !== "admin") {
-            showNotif(
-              "authNotif",
-              "Akses ditolak! Halaman ini khusus untuk role Admin.",
-              "error",
-            );
-            return;
-          }
-          if ((adm.izin_masuk || "Y").toString().trim().toUpperCase() !== "Y") {
-            showNotif(
-              "authNotif",
-              "Akun Admin Anda sedang dinonaktifkan.",
-              "error",
-            );
-            return;
-          }
-
-          currentAdminSession = { username: adm.username, nama: adm.nama };
-          sessionStorage.setItem(
-            "cbt_crud_users_admin",
-            JSON.stringify(currentAdminSession),
-          );
-          openMainPanel();
-        } catch (err) {
-          btn.disabled = false;
-          btn.innerHTML = "Masuk ke Panel";
-          showNotif("authNotif", "Kesalahan koneksi: " + err.message, "error");
+      function mintaLoginKePortal() {
+        if (
+          window.parent &&
+          window.parent !== window &&
+          typeof window.parent.openLoginModal === "function"
+        ) {
+          window.parent.openLoginModal();
+        } else {
+          window.location.href = "index.html";
         }
       }
 
@@ -652,16 +586,23 @@
         document.getElementById("authGate").classList.add("hidden");
         document.getElementById("mainPanel").classList.remove("hidden");
         document.getElementById("loggedAdminName").innerText =
-          currentAdminSession.nama;
+          `${currentAdminSession.nama} (${currentAdminSession.role || "Staff"})`;
         loadUsersList();
       }
 
       function logoutGate() {
-        sessionStorage.removeItem("cbt_crud_users_admin");
+        sessionStorage.removeItem(PORTAL_SESSION_KEY);
         currentAdminSession = null;
-        document.getElementById("mainPanel").classList.add("hidden");
-        document.getElementById("authGate").classList.remove("hidden");
-        document.getElementById("gatePass").value = "";
+        if (
+          window.parent &&
+          window.parent !== window &&
+          typeof window.parent.handleLogout === "function"
+        ) {
+          window.parent.handleLogout();
+        } else {
+          document.getElementById("mainPanel").classList.add("hidden");
+          document.getElementById("authGate").classList.remove("hidden");
+        }
       }
 
       // ==========================================
@@ -1472,20 +1413,23 @@
         }
       }
 
+      // ==========================================
+      // INIT: LANGSUNG CEK SESI LOGIN DASHBOARD
+      // ==========================================
       window.addEventListener("DOMContentLoaded", () => {
-        try {
-          const saved = sessionStorage.getItem("cbt_crud_users_admin");
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            if (parsed && parsed.username) {
-              currentAdminSession = parsed;
-              openMainPanel();
-              return;
-            }
+        const portalUser = getPortalSession();
+        if (portalUser) {
+          const roleLower = (portalUser.role || "")
+            .toString()
+            .trim()
+            .toLowerCase();
+          if (roleLower === "admin" || roleLower === "guru") {
+            currentAdminSession = portalUser;
+            openMainPanel();
+            return;
           }
-        } catch (e) {}
+        }
       });
     </script>
   </body>
 </html>
-```[cite: 12]
