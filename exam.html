@@ -364,7 +364,6 @@
         </div>
       </div>
     </div>
-
     <script>
       // ==========================================
       // KONFIGURASI SUPABASE
@@ -393,7 +392,6 @@
         var durasi = parseInt(durasiMenit) || 60;
         var jamStr = (waktuMulaiStr || "").toString().trim();
 
-        // Jika waktu mulai kosong, fallback ke waktu sekarang
         if (!jamStr) {
           var fallbackEnd = now.getTime() + durasi * 60 * 1000;
           return {
@@ -406,7 +404,6 @@
           };
         }
 
-        // Ambil jam dan menit dari format "HH:mm" atau "HH:mm:ss"
         var parts = jamStr.split(":");
         var jam = parseInt(parts[0], 10);
         var menit = parseInt(parts[1], 10);
@@ -879,10 +876,8 @@
             return;
           }
 
-          await db
-            .from("users")
-            .update({ status_login: 1 })
-            .eq("username", usr.username);
+          // Catatan: status_login = 1 belum dikirim di sini,
+          // baru akan dikirim ke database setelah masuk halaman soal di mulaiUjianFinal()
 
           var jenjangTerdeteksi =
             usr.jenjang || normalizeJenjang(usr.kelas) || "";
@@ -916,7 +911,6 @@
           );
         }
       }
-
       // ================= 2. SESI UJIAN & ROTASI TOKEN =================
       async function syncAndGetExamConfigRow(cfg) {
         var currentToken = (cfg.token || "").toString().trim().toUpperCase();
@@ -1018,14 +1012,10 @@
         }
       }
 
-      async function batalKonfirmasi() {
+      function batalKonfirmasi() {
         hideInlineMessage("konfirmasiError");
-        if (currentUserData && currentUserData.username) {
-          await db
-            .from("users")
-            .update({ status_login: 0 })
-            .eq("username", currentUserData.username);
-        }
+        currentUserData = null;
+        document.getElementById("inputToken").value = "";
         document.getElementById("modalKonfirmasi").classList.add("hidden");
       }
 
@@ -1294,6 +1284,54 @@
 
           listSoal = soalLoaded;
 
+          // Pastikan status akun terbaru sebelum resmi masuk ke halaman soal
+          const { data: freshUserRows } = await db
+            .from("users")
+            .select("status_login, status_blokir")
+            .eq("username", currentUserData.username)
+            .limit(1);
+
+          if (freshUserRows && freshUserRows.length > 0) {
+            var freshUsr = freshUserRows[0];
+            if ((parseInt(freshUsr.status_blokir) || 0) !== 0) {
+              btn.disabled = false;
+              btn.innerHTML = "Mulai Ujian";
+              showInlineMessage(
+                "konfirmasiError",
+                "Akun Anda dalam status terkunci/diblokir!",
+                "error",
+              );
+              return;
+            }
+            if (isUserLoggedIn(freshUsr.status_login)) {
+              btn.disabled = false;
+              btn.innerHTML = "Mulai Ujian";
+              showInlineMessage(
+                "konfirmasiError",
+                "Akun ini sudah aktif mengerjakan di perangkat/tab lain!",
+                "error",
+              );
+              return;
+            }
+          }
+
+          // Kirim status_login = 1 (sedang mengerjakan) tepat saat masuk ke halaman soal
+          const { error: errUpdateLogin } = await db
+            .from("users")
+            .update({ status_login: 1 })
+            .eq("username", currentUserData.username);
+
+          if (errUpdateLogin) {
+            btn.disabled = false;
+            btn.innerHTML = "Mulai Ujian";
+            showInlineMessage(
+              "konfirmasiError",
+              "Gagal memperbarui status pengerjaan: " + errUpdateLogin.message,
+              "error",
+            );
+            return;
+          }
+
           btn.disabled = false;
           btn.innerHTML = "Mulai Ujian";
 
@@ -1325,7 +1363,6 @@
           );
         }
       }
-
       // ================= MONITOR PENGHENTIAN PAKSA (FORCE STOP) =================
       async function pollForceStopOnce() {
         if (!isExamActive || !currentUserData || !currentExamConfig) {
@@ -2229,7 +2266,6 @@
           cfgDb &&
           isStatusAktif(cfgDb.status)
         ) {
-          // Hitung ulang sisa waktu dari waktu mulai & durasi sesi terbaru di database
           var durasiTerbaru =
             parseInt(cfgDb.durasi) || st.examConfig.durasiMenit || 60;
           var mulaiTerbaru = cfgDb.mulai || st.examConfig.mulai || "";
